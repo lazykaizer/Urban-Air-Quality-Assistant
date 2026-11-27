@@ -44,9 +44,17 @@ export async function loadAirQuality(
   }
 
   const { date: todayIstDate, hourPrefix: nowIstHour } = formatIstHourPrefix(now);
-  const hourly = toHourlyPoints(coreResult.value.hourly, todayIstDate);
   const extrasOk = extrasResult.status === "fulfilled";
   const extrasHourly = extrasResult.status === "fulfilled" ? extrasResult.value.hourly : undefined;
+
+  let hourly = toHourlyPoints(coreResult.value.hourly, todayIstDate);
+  if (hourly.length === 0 && extrasHourly != null) {
+    hourly = toHourlyPoints(extrasHourly, todayIstDate);
+  }
+  if (hourly.length === 0) {
+    hourly = toHourlyPoints(coreResult.value.hourly);
+  }
+
   const extrasByTime = extractExtrasByTime(extrasHourly);
   const outlook = buildOutlook(extrasHourly, todayIstDate);
 

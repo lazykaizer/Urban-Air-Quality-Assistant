@@ -121,4 +121,43 @@ describe("service orchestration", () => {
     expect(wire.ok).toBe(false);
     expect(wire.code).toBe("UNKNOWN_CITY");
   });
+
+  it("handles 00:00-05:29 IST when forecast_days=1 returns previous UTC date", async () => {
+    // 00:20 IST on 2026-11-28 (18:50 UTC on 2026-11-27)
+    const midnightIst = new Date("2026-11-27T18:50:00.000Z");
+    globalThis.fetch = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.includes("forecast_days=1")) {
+        return new Response(
+          JSON.stringify({
+            hourly: {
+              time: ["2026-11-27T23:00"],
+              us_aqi: [158],
+              pm2_5: [49.6],
+              pm10: [51],
+            },
+          }),
+          { status: 200 },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          hourly: {
+            time: ["2026-11-27T23:00", "2026-11-28T00:00"],
+            us_aqi: [158, 162],
+            pm2_5: [49.6, 52],
+            pm10: [51, 54],
+            nitrogen_dioxide: [21, 23],
+            ozone: [105, 98],
+          },
+        }),
+        { status: 200 },
+      );
+    }) as unknown as typeof fetch;
+
+    const result = await loadAirQuality("Mumbai", midnightIst);
+    expect(result.ok).toBe(true);
+    expect(result.readingTime).toBe("2026-11-28T00:00");
+    expect(result.current?.aqi).toBe(162);
+  });
 });
