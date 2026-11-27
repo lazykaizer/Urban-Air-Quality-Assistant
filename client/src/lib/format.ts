@@ -16,7 +16,18 @@ export function formatHourLabel(isoTime: string): string {
   return `${hour - 12} PM`;
 }
 
-/** Formats an IST wall-clock timestamp or current `Date` for display in the header and reading card. */
+/** Formats a live `Date` as `hh:mm:ss am/pm IST` for the header clock. */
+export function formatLiveClockIst(now: Date): string {
+  return `${new Intl.DateTimeFormat("en-IN", {
+    timeZone: IST_TIMEZONE,
+    hour: "numeric",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  }).format(now)} IST`;
+}
+
+/** Formats an IST wall-clock timestamp or current `Date` for display in reading cards. */
 export function formatIstTimestamp(value: string | Date): string {
   if (value instanceof Date) {
     return `${new Intl.DateTimeFormat("en-IN", {

@@ -27,7 +27,17 @@ function verdictBg(verdict: ActivityVerdict): string {
   return "var(--verdict-avoid-bg)";
 }
 
-/** Full live reading, hourly chart, personal day plan, indoor/CO₂ sections, and pinned 3-tool bar. */
+const PINNED_BUTTONS: readonly {
+  readonly id: ToolTabId;
+  readonly label: string;
+  readonly bgVar: string;
+}[] = [
+  { id: "clean-air", label: "Low-Cost Clean-Air Plan", bgVar: "var(--tool-clean-bg)" },
+  { id: "child-health", label: "Child Health & School Day", bgVar: "var(--tool-child-bg)" },
+  { id: "commuter-shield", label: "Commuter & Worker Shield", bgVar: "var(--tool-commute-bg)" },
+];
+
+/** Stacked reading, tools, hourly chart, personal day plan, indoor/CO₂ sections, and pinned bar. */
 export function PlanResults({
   reading,
   household,
@@ -61,7 +71,7 @@ export function PlanResults({
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-5 px-4 pb-24 pt-6 sm:px-6">
+    <div className="mx-auto max-w-3xl space-y-4 px-4 pb-28 pt-4 sm:px-6">
       <LiveReadingCard
         reading={reading}
         plan={plan}
@@ -75,6 +85,15 @@ export function PlanResults({
         onJumpToTool={jumpToTool}
       />
 
+      <div ref={toolsRef} tabIndex={-1}>
+        <ToolTabs
+          activeTab={activeTab}
+          onSelectTab={onSelectTab}
+          plan={plan}
+          household={household}
+        />
+      </div>
+
       <HourlyChart
         hourly={reading.hourly}
         outlook={reading.outlook}
@@ -84,11 +103,11 @@ export function PlanResults({
 
       <section
         aria-labelledby="day-plan-heading"
-        className="rounded-xl border p-4"
+        className="rounded-2xl border p-5"
         style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 id="day-plan-heading" className="text-lg font-semibold">
+          <h3 id="day-plan-heading" className="text-base font-bold">
             Personal Day Plan &amp; Activity Matrix
           </h3>
           <span
@@ -100,11 +119,11 @@ export function PlanResults({
         </div>
         <p className="mt-2 text-sm">{plan.playLine}</p>
 
-        <div className="mt-4 grid gap-3 md:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {plan.dayParts.map((part) => (
             <div
               key={part.id}
-              className="rounded-lg border p-3"
+              className="rounded-xl border p-3"
               style={{ backgroundColor: "var(--surface-raised)", borderColor: "var(--border)" }}
             >
               <p className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
@@ -115,11 +134,11 @@ export function PlanResults({
           ))}
         </div>
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {plan.activities.map((row) => (
             <div
               key={row.activity}
-              className="flex items-start justify-between gap-3 rounded-lg border p-3"
+              className="flex items-start justify-between gap-3 rounded-xl border p-3"
               style={{ backgroundColor: "var(--surface-raised)", borderColor: "var(--border)" }}
             >
               <div>
@@ -139,12 +158,12 @@ export function PlanResults({
         </div>
       </section>
 
-      <section aria-labelledby="indoor-co2-heading" className="grid gap-4 md:grid-cols-2">
+      <section aria-labelledby="indoor-co2-heading" className="grid gap-4 sm:grid-cols-2">
         <div
-          className="rounded-xl border p-4"
+          className="rounded-2xl border p-5"
           style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
         >
-          <h3 id="indoor-co2-heading" className="text-lg font-semibold">
+          <h3 id="indoor-co2-heading" className="text-base font-bold">
             Indoor Air Actions
           </h3>
           <ul className="mt-3 list-disc space-y-2 pl-4 text-xs">
@@ -155,10 +174,10 @@ export function PlanResults({
         </div>
 
         <div
-          className="rounded-xl border p-4"
+          className="rounded-2xl border p-5"
           style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
         >
-          <h3 className="text-lg font-semibold">Sustainable Alternatives &amp; CO₂ Impact</h3>
+          <h3 className="text-base font-bold">Sustainable Alternatives &amp; CO₂ Impact</h3>
           <p className="mt-2 text-sm font-medium">{plan.co2Summary}</p>
           <ul className="mt-3 list-disc space-y-1.5 pl-4 text-xs" style={{ color: "var(--text-muted)" }}>
             {plan.co2Tips.map((tip) => (
@@ -168,45 +187,38 @@ export function PlanResults({
         </div>
       </section>
 
-      <div ref={toolsRef} tabIndex={-1}>
-        <ToolTabs
-          activeTab={activeTab}
-          onSelectTab={onSelectTab}
-          plan={plan}
-          household={household}
-        />
-      </div>
-
       <nav
         aria-label="Quick tool bar"
-        className="fixed inset-x-0 bottom-0 z-20 border-t px-4 py-2 backdrop-blur"
+        className="fixed inset-x-0 bottom-0 z-20 border-t px-3 py-2"
         style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
       >
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            onClick={() => jumpToTool("clean-air")}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "var(--tool-clean-text)", color: "var(--tool-clean-text)" }}
+        <div className="mx-auto max-w-3xl">
+          <p
+            className="mb-1.5 text-center text-[10px] font-bold tracking-wider uppercase"
+            style={{ color: "var(--text-muted)" }}
           >
-            Clean-Air Plan
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpToTool("child-health")}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "var(--tool-child-text)", color: "var(--tool-child-text)" }}
-          >
-            Child Health
-          </button>
-          <button
-            type="button"
-            onClick={() => jumpToTool("commuter-shield")}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
-            style={{ borderColor: "var(--tool-commute-text)", color: "var(--tool-commute-text)" }}
-          >
-            Commuter Shield
-          </button>
+            Your 3 tools — tap to open · {reading.city.toUpperCase()} AQI {plan.currentAqi}
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {PINNED_BUTTONS.map((btn) => {
+              const selected = btn.id === activeTab;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => jumpToTool(btn.id)}
+                  className="rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors"
+                  style={{
+                    backgroundColor: selected ? btn.bgVar : "var(--surface-raised)",
+                    borderColor: btn.bgVar,
+                    color: selected ? "#ffffff" : "var(--text)",
+                  }}
+                >
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </nav>
     </div>

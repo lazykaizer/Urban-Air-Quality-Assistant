@@ -68,36 +68,34 @@ export function CityPicker({
 
   return (
     <div
-      className={`rounded-xl border p-4 ${flashActive ? "step-flash" : ""}`}
+      className={`rounded-2xl border p-5 ${flashActive ? "step-flash" : ""}`}
       style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="city-search-input" className="text-base font-semibold">
-          Step 1 — Choose your city ({CITIES.length} Indian cities)
-        </label>
-        {selectedCity != null && (
-          <span className="text-xs font-semibold" style={{ color: "var(--accent)" }}>
-            Selected: {selectedCity}
-          </span>
-        )}
-      </div>
+      <p className="text-base font-bold">Step 1 · Your city</p>
+      <label
+        htmlFor="city-search-input"
+        className="mt-2 block text-xs font-medium"
+        style={{ color: "var(--text-muted)" }}
+      >
+        Search {CITIES.length} Indian cities
+      </label>
 
       <input
         id="city-search-input"
         type="search"
         value={query}
         onChange={(event) => handleQueryChange(event.target.value)}
-        placeholder="Type a city or state (e.g. Delhi, Mumbai, Pune)..."
-        className="mt-2.5 w-full rounded-lg border px-3 py-2 text-sm"
+        placeholder="Type your city — e.g. Mumbai"
+        className="mt-1.5 w-full rounded-lg border px-3.5 py-2.5 text-sm"
         style={{
-          backgroundColor: "var(--surface-raised)",
+          backgroundColor: "var(--input-bg)",
           borderColor: missingError != null ? "var(--band-unhealthy-text)" : "var(--border)",
           color: "var(--text)",
         }}
         aria-describedby={missingError != null ? "city-missing-error" : undefined}
       />
 
-      {missingError != null && (
+      {missingError != null ? (
         <p
           id="city-missing-error"
           role="alert"
@@ -106,12 +104,18 @@ export function CityPicker({
         >
           {missingError}
         </p>
+      ) : (
+        <p className="mt-2 text-xs" style={{ color: "var(--text-muted)" }}>
+          {selectedCity != null
+            ? `Selected: ${selectedCity}`
+            : "No city selected yet — tap your city below."}
+        </p>
       )}
 
       <div
         role="listbox"
         aria-label="Supported Indian cities"
-        className="mt-3 flex max-h-48 flex-wrap gap-1.5 overflow-y-auto pr-1"
+        className="mt-3 flex max-h-44 flex-wrap gap-2 overflow-y-auto pr-1"
       >
         {filtered.length === 0 ? (
           <p className="text-xs" style={{ color: "var(--text-muted)" }}>
@@ -136,7 +140,7 @@ export function CityPicker({
                   onSelectCity(city.name);
                 }}
                 onKeyDown={(event) => handleKeyDown(event, idx)}
-                className="rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
+                className="rounded-full border px-3.5 py-1 text-xs font-medium transition-colors"
                 style={{
                   backgroundColor: isSelected ? "var(--accent-strong)" : "var(--surface-raised)",
                   borderColor: isSelected ? "var(--accent)" : "var(--border)",

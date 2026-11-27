@@ -13,6 +13,7 @@ import {
   childHealthGuide,
   commuterShield,
   lowCostPlan,
+  lowCostSteps,
   sustainableAlternatives,
 } from "../client/src/lib/toolsAdvice";
 
@@ -65,6 +66,11 @@ describe("advice wording", () => {
 
     const tiers = lowCostPlan(170, { hasPurifier: true });
     expect(tiers.map((t) => t.budget)).toEqual(["₹0", "~₹500", "~₹2,500"]);
+
+    const steps = lowCostSteps({ time: "2026-11-27T00:00", label: "12 AM", aqi: 140 }, { hasPurifier: false });
+    expect(steps.length).toBe(6);
+    expect(steps[0]?.cost).toBe("₹0");
+    expect(steps[0]?.description).toContain("12 AM");
 
     const carCo2 = sustainableAlternatives("car", 10);
     expect(carCo2.dailyKgCo2Saved).toBe(2.8);

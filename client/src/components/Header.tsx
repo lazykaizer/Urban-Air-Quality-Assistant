@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ThemeMode } from "../hooks/useTheme";
-import { SAMPLE_PRESETS, formatIstTimestamp, type SamplePreset } from "../lib";
+import { SAMPLE_PRESETS, formatLiveClockIst, type SamplePreset } from "../lib";
 
 interface HeaderProps {
   readonly theme: ThemeMode;
@@ -25,70 +25,64 @@ export function Header({ theme, onToggleTheme, onSelectSample }: HeaderProps) {
   }, []);
 
   return (
-    <header
-      className="border-b px-4 py-4 sm:px-6"
-      style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
-    >
-      <div className="mx-auto flex max-w-5xl flex-col gap-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold"
-              style={{ borderColor: "var(--border)", color: "var(--band-good-text)" }}
-            >
-              <span aria-hidden="true">●</span> Live CAMS feed
-            </span>
-            <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-              {formatIstTimestamp(now)}
-            </span>
-          </div>
+    <header className="mx-auto w-full max-w-3xl px-4 pb-3 pt-5 sm:px-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span
+          className="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold tracking-wider uppercase"
+          style={{
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border)",
+            color: "var(--text)",
+          }}
+        >
+          <span className="h-2 w-2 rounded-full bg-emerald-400" aria-hidden="true" />
+          Live Data
+        </span>
 
+        <div className="flex items-center gap-3">
+          <span className="text-xs font-medium tabular-nums" style={{ color: "var(--text-muted)" }}>
+            {formatLiveClockIst(now)}
+          </span>
           <button
             type="button"
             onClick={onToggleTheme}
-            className="rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors"
+            className="rounded-full border px-3.5 py-1 text-xs font-semibold transition-colors"
             style={{
-              backgroundColor: "var(--surface-raised)",
+              backgroundColor: "var(--surface)",
               borderColor: "var(--border)",
               color: "var(--text)",
             }}
-            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
           >
-            {theme === "dark" ? "Light theme" : "Dark theme"}
+            {theme === "dark" ? "☀ Light mode" : "☾ Dark mode"}
           </button>
         </div>
+      </div>
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
-              Urban Air Quality Assistant
-            </h1>
-            <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>
-              Live air quality turned into a deterministic day plan for Indian households.
-            </p>
-          </div>
+      <h1 className="mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
+        Clean air, planned around your family
+      </h1>
+      <p className="mt-2 text-sm" style={{ color: "var(--text-muted)" }}>
+        Pick your city, tell us who is at home, and get a day plan built from the live air reading —
+        when to step out, when to stay in, and the cleanest hour to open the windows.
+      </p>
 
-          <div className="flex flex-wrap items-center gap-2" aria-label="Sample households">
-            <span className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
-              Quick samples:
-            </span>
-            {SAMPLE_PRESETS.map((preset) => (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => onSelectSample(preset)}
-                className="rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors"
-                style={{
-                  backgroundColor: "var(--surface-raised)",
-                  borderColor: "var(--border)",
-                  color: "var(--text)",
-                }}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Sample households">
+        {SAMPLE_PRESETS.map((preset) => (
+          <button
+            key={preset.id}
+            type="button"
+            onClick={() => onSelectSample(preset)}
+            className="rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+              color: "var(--text)",
+            }}
+          >
+            Sample: {preset.label}
+          </button>
+        ))}
       </div>
     </header>
   );

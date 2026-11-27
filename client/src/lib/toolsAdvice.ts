@@ -27,6 +27,59 @@ export interface ChildAgeLimit {
   readonly note: string;
 }
 
+/** Single actionable card in the Low-Cost Clean-Air Plan list. */
+export interface LowCostActionItem {
+  readonly title: string;
+  readonly description: string;
+  readonly cost: string;
+}
+
+/** Six practical clean-air steps ordered by budget from ₹0 to ₹1,800–2,500. */
+export function lowCostSteps(
+  cleanest: HourExtreme | null,
+  household: Pick<HouseholdInput, "hasPurifier">,
+): readonly LowCostActionItem[] {
+  const hourText = cleanest != null ? cleanest.label : "the cleanest afternoon hour";
+  return [
+    {
+      title: "Ventilate only at the cleanest hour",
+      description: `Today that's around ${hourText}. Twenty minutes of wide-open windows then, instead of all day, swaps stale indoor air for the day's best outdoor air.`,
+      cost: "₹0",
+    },
+    {
+      title: "Wet-mop instead of dry-sweeping",
+      description:
+        "Settled dust is trapped pollution. A damp mop removes it; a dry broom throws it back into the air.",
+      cost: "₹0",
+    },
+    {
+      title: "Seal the gaps",
+      description:
+        "Adhesive weather strips or even rolled cloth under doors and around window frames keep a visible share of outdoor PM out, all day, for the price of a snack.",
+      cost: "₹150–400",
+    },
+    {
+      title: "N95 / KN95 masks for outdoor trips",
+      description:
+        "A well-fitted N95 filters most PM2.5. Cloth and surgical masks help far less — spend on fit, not looks.",
+      cost: "₹300–600 for a pack",
+    },
+    {
+      title: "Areca palm or snake plant",
+      description:
+        "Honest note: plants barely dent PM2.5. They earn their place for humidity and freshness — buy them last, not first.",
+      cost: "₹200–500 each",
+    },
+    {
+      title: "DIY fan + HEPA filter box",
+      description: household.hasPurifier
+        ? "Keep your HEPA purifier running in the bedroom with doors closed, or pair a second table fan + HEPA filter for another room."
+        : "A table fan blowing through a HEPA filter cleans a bedroom's air surprisingly well — the budget stand-in until a purifier is affordable.",
+      cost: "₹1,800–2,500",
+    },
+  ];
+}
+
 /** Three-tier Low-Cost Clean-Air Plan from ₹0 to ~₹2,500. */
 export function lowCostPlan(
   aqi: number,

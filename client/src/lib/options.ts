@@ -98,10 +98,10 @@ export const PROFILE_OPTIONS: readonly {
   readonly label: string;
   readonly hint: string;
 }[] = Object.freeze([
-  { id: "parent", label: "Parent / family", hint: "Includes school-run & child play timing" },
-  { id: "senior", label: "Senior citizen", hint: "Conservative respiratory & walk thresholds" },
-  { id: "professional", label: "Working commuter", hint: "Focuses on commute windows & masks" },
-  { id: "student", label: "Student", hint: "Campus travel & outdoor sport safety" },
+  { id: "parent", label: "Parent with child", hint: "Plans around your child's outdoor time" },
+  { id: "senior", label: "Senior citizen", hint: "Gentler limits, morning-first advice" },
+  { id: "professional", label: "Working professional", hint: "Built around your commute" },
+  { id: "student", label: "Student", hint: "School / college day and sports" },
 ]);
 
 /** Supported commute modes ordered by emission intensity. */
@@ -109,7 +109,7 @@ export const COMMUTE_MODES: readonly CommuteModeOption[] = Object.freeze([
   { id: "car", label: "Private car", kgCo2PerKm: 0.17 },
   { id: "auto", label: "Auto-rickshaw / cab", kgCo2PerKm: 0.11 },
   { id: "motorbike", label: "Two-wheeler", kgCo2PerKm: 0.08 },
-  { id: "bus", label: "City bus", kgCo2PerKm: 0.05 },
+  { id: "bus", label: "Bus", kgCo2PerKm: 0.05 },
   { id: "metro", label: "Metro / local rail", kgCo2PerKm: 0.03 },
   { id: "cycle", label: "Bicycle", kgCo2PerKm: 0 },
   { id: "walk", label: "Walk", kgCo2PerKm: 0 },

@@ -23,12 +23,12 @@ export function HourlyChart({ hourly, outlook, cleanest, worst }: HourlyChartPro
   return (
     <section
       aria-labelledby="chart-heading"
-      className="rounded-xl border p-4"
+      className="rounded-2xl border p-5"
       style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="chart-heading" className="text-lg font-semibold">
-          Today&apos;s 24-hour trend &amp; 3-day outlook
+        <h3 id="chart-heading" className="text-base font-bold">
+          Today, hour by hour
         </h3>
         <p className="text-xs" style={{ color: "var(--text-muted)" }}>
           Cleanest: {cleanest != null ? `${cleanest.label} (AQI ${cleanest.aqi})` : "Unavailable"} ·
@@ -102,7 +102,7 @@ export function HourlyChart({ hourly, outlook, cleanest, worst }: HourlyChartPro
             return (
               <div
                 key={day.date}
-                className="rounded-lg border p-3"
+                className="rounded-xl border p-3"
                 style={{ backgroundColor: "var(--surface-raised)", borderColor: "var(--border)" }}
               >
                 <p className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>

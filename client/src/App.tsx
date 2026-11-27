@@ -114,7 +114,7 @@ export function App() {
           onSubmit={handleSubmit}
         />
 
-        <div className="mx-auto max-w-5xl px-4 pt-4 sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 pt-4 sm:px-6">
           {query.isFetching && (
             <p
               role="status"

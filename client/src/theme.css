@@ -3,23 +3,28 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b111a;
-  --surface: #121b28;
-  --surface-raised: #182334;
-  --border: #27364c;
-  --text: #f1f5f9;
-  --text-muted: #9fb0c7;
-  --accent: #38bdf8;
-  --accent-strong: #0284c7;
+  --bg: #0b110e;
+  --surface: #111a15;
+  --surface-raised: #19241e;
+  --input-bg: #16211b;
+  --border: #25362d;
+  --text: #f0f5f2;
+  --text-muted: #9fb3a8;
+  --accent: #22c58b;
+  --accent-strong: #0d8056;
+  --accent-soft: #102b20;
   --band-good-text: #4ade80;
   --band-moderate-text: #facc15;
   --band-sensitive-text: #fb923c;
   --band-unhealthy-text: #f87171;
   --band-very-text: #c084fc;
   --band-hazard-text: #fb7185;
-  --tool-clean-text: #34d399;
-  --tool-child-text: #60a5fa;
-  --tool-commute-text: #fbbf24;
+  --tool-clean-bg: #0270b8;
+  --tool-clean-text: #38bdf8;
+  --tool-child-bg: #be1268;
+  --tool-child-text: #f472b6;
+  --tool-commute-bg: #c2590a;
+  --tool-commute-text: #fb923c;
   --verdict-go-bg: #15803d;
   --verdict-limit-bg: #b45309;
   --verdict-avoid-bg: #b91c1c;
@@ -27,23 +32,28 @@
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f7fb;
+  --bg: #f4f6f3;
   --surface: #ffffff;
-  --surface-raised: #eef3f9;
-  --border: #cbd5e1;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --accent: #0369a1;
-  --accent-strong: #075985;
+  --surface-raised: #e8efe9;
+  --input-bg: #e8efe9;
+  --border: #d2ddd5;
+  --text: #0f1a14;
+  --text-muted: #4c6155;
+  --accent: #0d8056;
+  --accent-strong: #0d8056;
+  --accent-soft: #e3f2ea;
   --band-good-text: #15803d;
   --band-moderate-text: #854d0e;
   --band-sensitive-text: #9a3412;
   --band-unhealthy-text: #b91c1c;
   --band-very-text: #6b21a8;
   --band-hazard-text: #881337;
-  --tool-clean-text: #047857;
-  --tool-child-text: #1d4ed8;
-  --tool-commute-text: #92400e;
+  --tool-clean-bg: #0270b8;
+  --tool-clean-text: #0369a1;
+  --tool-child-bg: #be1268;
+  --tool-child-text: #9d174d;
+  --tool-commute-bg: #c2590a;
+  --tool-commute-text: #9a3412;
   --verdict-go-bg: #15803d;
   --verdict-limit-bg: #b45309;
   --verdict-avoid-bg: #b91c1c;
@@ -77,10 +87,10 @@ select {
 
 @keyframes stepFlash {
   0% {
-    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+    box-shadow: 0 0 0 0 rgba(34, 197, 139, 0.7);
   }
   100% {
-    box-shadow: 0 0 0 12px rgba(56, 189, 248, 0);
+    box-shadow: 0 0 0 12px rgba(34, 197, 139, 0);
   }
 }
 
