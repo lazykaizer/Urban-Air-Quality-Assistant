@@ -1,0 +1,15 @@
+# One-command verification: builds the Dockerfile's verify image and
+# runs the full gate suite (strict typecheck, lint, unit tests) in an
+# isolated non-root container.
+#
+#   docker compose run --rm verify
+services:
+  verify:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: verify
+    # Read-only source mount semantics come from the image itself;
+    # the container needs no network except dependency install at
+    # build time, and no environment variables or secrets at all.
+    environment: []

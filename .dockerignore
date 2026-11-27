@@ -1,0 +1,23 @@
+# Dependencies are installed inside the image from the lockfile
+node_modules
+
+# Build output
+client/dist
+client/dist-cvm
+server/dist
+.space-build
+.space-build-cvm
+
+# Local runtime data, caches and reports
+app.db
+app.db-shm
+app.db-wal
+.bun-cache
+.harness
+audits
+*.tsbuildinfo
+
+# VCS and editor noise
+.git
+.gitignore
+.DS_Store
