@@ -11,17 +11,16 @@ export interface ServerConfig {
   readonly timeoutMs: number;
   /** Target wall-clock timezone requested from Open-Meteo and used for today's day slice. */
   readonly timezone: string;
-  /** Number of forecast days for the core reading fetch. */
-  readonly coreForecastDays: number;
-  /** Number of forecast days for the non-fatal extras and outlook fetch. */
-  readonly extrasForecastDays: number;
-  /** Hourly variables needed for the core AQI reading and hourly bar chart. */
-  readonly coreVariables: readonly string[];
-  /** Hourly variables fetched for pollutant details and the 3-day outlook. */
-  readonly extrasVariables: readonly string[];
+  /** Number of forecast days for the single upstream fetch (core reading, pollutant details and outlook all come from it). */
+  readonly forecastDays: number;
+  /** Hourly variables fetched by the single upstream call. */
+  readonly variables: readonly string[];
   /**
    * Per-city cache lifetime in milliseconds. Hourly upstream data only
    * changes once an hour, so 10 minutes is safe; errors are never cached.
+   * Single source of truth for the 10-minute window: the client's
+   * `staleTime` and the HTTP `Cache-Control: max-age` are both derived
+   * from this value, never hard-coded separately.
    */
   readonly cacheTtlMs: number;
 }
@@ -32,9 +31,7 @@ export const SERVER_CONFIG: ServerConfig = Object.freeze({
   openMeteoBaseUrl: "https://air-quality-api.open-meteo.com/v1/air-quality",
   timeoutMs: 20_000,
   timezone: "Asia/Kolkata",
-  coreForecastDays: 1,
-  extrasForecastDays: 3,
-  coreVariables: Object.freeze(["pm10", "pm2_5", "us_aqi"]),
-  extrasVariables: Object.freeze(["pm10", "pm2_5", "us_aqi", "nitrogen_dioxide", "ozone"]),
+  forecastDays: 3,
+  variables: Object.freeze(["pm10", "pm2_5", "us_aqi", "nitrogen_dioxide", "ozone"]),
   cacheTtlMs: 600_000,
 });

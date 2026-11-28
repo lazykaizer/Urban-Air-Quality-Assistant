@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 import { fetchAirQuality } from "./api";
 import { Header } from "./components/Header";
+import { SERVER_CONFIG } from "../../server/src/config";
 import { PlanResults } from "./components/PlanResults";
 import { PlanSetup } from "./components/PlanSetup";
 import type { ToolTabId } from "./components/ToolTabs";
@@ -14,11 +15,13 @@ import {
 } from "./lib";
 
 /**
- * How long a fetched reading counts as fresh on the client. Matches the
- * server's 10-minute per-city cache: hourly data only changes hourly,
- * so re-submitting the same city within this window costs no network call.
+ * How long a fetched reading counts as fresh on the client. Derived from
+ * the server's single cache TTL (`SERVER_CONFIG.cacheTtlMs`) so the
+ * client, the service cache and the HTTP `max-age` can never drift apart:
+ * hourly data only changes hourly, so re-submitting the same city within
+ * this window costs no network call.
  */
-const AIR_QUALITY_STALE_TIME_MS = 600_000;
+const AIR_QUALITY_STALE_TIME_MS = SERVER_CONFIG.cacheTtlMs;
 
 const INITIAL_HOUSEHOLD: HouseholdInput = {
   profile: "parent",

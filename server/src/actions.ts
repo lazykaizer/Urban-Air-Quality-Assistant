@@ -1,7 +1,34 @@
 import { SERVER_CONFIG } from "./config";
-import { EmptyReadingError, UnknownCityError, toPublicError } from "./errors";
+import {
+  EmptyReadingError,
+  UnknownCityError,
+  toPublicError,
+  type PublicErrorPayload,
+} from "./errors";
 import { getAirQualityInputSchema, type AirQualityResponse } from "./schema";
 import { loadAirQuality } from "./service";
+
+/** Builds the single shared error-response shape; `partial` carries any valid data an `EmptyReadingError` already shaped. */
+function errorResponse(
+  city: string,
+  publicErr: PublicErrorPayload,
+  partial: EmptyReadingError | null,
+): AirQualityResponse {
+  return {
+    ok: false,
+    code: publicErr.code,
+    city,
+    source: SERVER_CONFIG.source,
+    error: publicErr.error,
+    detail: publicErr.detail,
+    readingTime: null,
+    fetchedAt: new Date().toISOString(),
+    current: null,
+    hourly: partial?.hourly ?? [],
+    outlook: partial?.outlook ?? [],
+    extrasOk: partial?.extrasOk ?? false,
+  };
+}
 
 /**
  * Zod-validated wire adapter for `GET /api/aqi`.
@@ -19,41 +46,13 @@ export async function getAirQuality(rawInput: unknown): Promise<AirQualityRespon
       : "";
 
   if (!parsed.success) {
-    const publicErr = toPublicError(new UnknownCityError(rawCity));
-    return {
-      ok: false,
-      code: publicErr.code,
-      city: rawCity,
-      source: SERVER_CONFIG.source,
-      error: publicErr.error,
-      detail: publicErr.detail,
-      readingTime: null,
-      fetchedAt: new Date().toISOString(),
-      current: null,
-      hourly: [],
-      outlook: [],
-      extrasOk: false,
-    };
+    return errorResponse(rawCity, toPublicError(new UnknownCityError(rawCity)), null);
   }
 
   try {
     return await loadAirQuality(parsed.data.city);
   } catch (err: unknown) {
-    const publicErr = toPublicError(err);
     const partial = err instanceof EmptyReadingError ? err : null;
-    return {
-      ok: false,
-      code: publicErr.code,
-      city: parsed.data.city,
-      source: SERVER_CONFIG.source,
-      error: publicErr.error,
-      detail: publicErr.detail,
-      readingTime: null,
-      fetchedAt: new Date().toISOString(),
-      current: null,
-      hourly: partial?.hourly ?? [],
-      outlook: partial?.outlook ?? [],
-      extrasOk: partial?.extrasOk ?? false,
-    };
+    return errorResponse(parsed.data.city, toPublicError(err), partial);
   }
 }

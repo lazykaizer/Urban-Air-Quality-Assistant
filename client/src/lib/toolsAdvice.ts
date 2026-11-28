@@ -9,16 +9,7 @@ import {
   type HourExtreme,
 } from "./advice";
 import { safeOutdoorMinutes } from "./aqi";
-import { formatHourLabel } from "./format";
-import { COMMUTE_MODES, type CommuteModeId } from "./options";
-
-/** One budget tier in the Low-Cost Clean-Air Plan tool. */
-export interface LowCostTier {
-  readonly budget: string;
-  readonly title: string;
-  readonly actions: readonly string[];
-  readonly pmImpact: string;
-}
+import { commuteModeById, type CommuteModeId } from "./options";
 
 /** Age-band outdoor limit for the Child Health & School-Day Checker. */
 export interface ChildAgeLimit {
@@ -76,47 +67,6 @@ export function lowCostSteps(
         ? "Keep your HEPA purifier running in the bedroom with doors closed, or pair a second table fan + HEPA filter for another room."
         : "A table fan blowing through a HEPA filter cleans a bedroom's air surprisingly well — the budget stand-in until a purifier is affordable.",
       cost: "₹1,800–2,500",
-    },
-  ];
-}
-
-/** Three-tier Low-Cost Clean-Air Plan from ₹0 to ~₹2,500. */
-export function lowCostPlan(
-  aqi: number,
-  household: Pick<HouseholdInput, "hasPurifier">,
-): readonly LowCostTier[] {
-  return [
-    {
-      budget: "₹0",
-      title: "Timing, wet cleaning & smoke cuts",
-      actions: [
-        "Switch from dry broom sweeping to damp mopping so settled dust doesn't re-suspend.",
-        "Keep kitchen exhaust or window open only while cooking, and pause incense/mosquito coils.",
-        aqi > MASK_THRESHOLD
-          ? "Seal window gaps overnight using rolled towels along balcony/main door thresholds."
-          : "Cross-ventilate during the cleanest afternoon hour and shut windows before evening traffic.",
-      ],
-      pmImpact: "Prevents 20–40% of avoidable indoor PM spikes at zero cost.",
-    },
-    {
-      budget: "~₹500",
-      title: "Door seals & mask basics",
-      actions: [
-        "Stick foam weather-stripping tape along leaky exterior door and sliding-window frames.",
-        "Keep reusable well-fitted N95/KN95 masks by the door for high-AQI commute days.",
-      ],
-      pmImpact: "Cuts outdoor smog infiltration into bedrooms by roughly 25–35%.",
-    },
-    {
-      budget: "~₹2,500",
-      title: "DIY box-fan + HEPA filter purifier",
-      actions: [
-        household.hasPurifier
-          ? "Add a spare MERV-13 / HEPA replacement filter before winter peaks, or build a second-room DIY unit."
-          : "Tape a pleated HEPA/MERV-13 filter behind a standard 300–400 mm table or box fan for the bedroom.",
-        "Run it in one closed bedroom for 1–2 hours before bedtime.",
-      ],
-      pmImpact: "Delivers clean-air delivery rate (CADR) comparable to entry commercial purifiers.",
     },
   ];
 }
@@ -206,8 +156,8 @@ export function sustainableAlternatives(
   readonly summary: string;
   readonly tips: readonly string[];
 } {
-  const mode = COMMUTE_MODES.find((entry) => entry.id === commuteMode) ?? COMMUTE_MODES[0]!;
-  const metro = COMMUTE_MODES.find((entry) => entry.id === "metro")!;
+  const mode = commuteModeById(commuteMode);
+  const metro = commuteModeById("metro");
   const safeKm = Math.max(0, Number.isFinite(commuteKm) ? commuteKm : 0);
   const roundTripKm = safeKm * 2;
   const targetFactor = mode.kgCo2PerKm > metro.kgCo2PerKm ? metro.kgCo2PerKm : 0;
@@ -232,7 +182,7 @@ export function sustainableAlternatives(
     tips: [
       "Batch grocery, pharmacy, and school errands into one off-peak loop instead of 2–3 cold-engine trips.",
       "Avoid idling your engine at red lights or school pickup gates — switching off cuts roadside exhaust immediately.",
-      `Prefer ${formatHourLabel("2026-01-01T14:00")}–4 PM windows for short non-urgent travel when boundary-layer mixing is highest.`,
+      "Prefer 2 PM–4 PM windows for short non-urgent travel when boundary-layer mixing is highest.",
     ],
   };
 }

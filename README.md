@@ -2,7 +2,7 @@
 
 **Live air quality, turned into a personal day plan for Indian households**
 
-![Tests](https://img.shields.io/badge/Tests-60_passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-65_passing-brightgreen)
 ![Coverage](https://img.shields.io/badge/Coverage-99.5%25_lines-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-blue)
 ![Lint](https://img.shields.io/badge/Lint-oxlint_0_warnings-brightgreen)
@@ -93,7 +93,8 @@ it, deterministically, into the decisions above:
 1. **Live data only, fetched and validated on the server.** The browser never
    calls the air-quality API (the hosting environment blocks it, and a server
    fetch is the right boundary anyway). The server fetches fresh on every
-   request — nothing is cached into a plan, and nothing is stored.
+   cache miss — a 10-minute per-city cache, errors never cached — and
+   nothing is cached into a plan, and nothing is stored.
 2. **Deterministic logic, zero AI in the decision path.** Bands, verdicts,
    safe minutes and the whole plan are computed by pure, unit-tested
    TypeScript functions from the live reading. No model can hallucinate a
@@ -173,10 +174,10 @@ Where each evaluation criterion is satisfied, so nothing has to be hunted for:
 
 | Evaluation Area | Evidence in this Repository | Citing Files |
 | --- | --- | --- |
-| **Code Quality** | 100% strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals/Parameters`) with **zero `any`, zero ts-ignore, zero eval** (grep-verified). oxlint: **0 warnings, 0 errors** across 41 files. Single source of truth for every rule (canonical `bandForAqi`, `verdictForAqi`, `safeOutdoorMinutes`, `derivePlan`); unified barrel export; standardised error hierarchy; frozen config; named constants everywhere; JSDoc on every public interface; **no source file over 250 lines** (largest: 238, `toolsAdvice.ts`). | `client/src/lib/index.ts` `client/src/lib/aqi.ts` `server/src/errors.ts` `server/src/config.ts` `.oxlintrc.json` |
+| **Code Quality** | 100% strict TypeScript (`strict`, `noUncheckedIndexedAccess`, `noUnusedLocals/Parameters`) with **zero `any`, zero ts-ignore, zero eval** (grep-verified). oxlint: **0 warnings, 0 errors** across 42 files. Single source of truth for every rule (canonical `bandForAqi`, `verdictForAqi`, `safeOutdoorMinutes`, `derivePlan`, `isSensitiveHousehold`, `hourOfIsoTime`, `aqiForHour`, `commuteModeById`, `errorResponse`, one `TOOL_TABS` config, one `SERVER_CONFIG.cacheTtlMs`); unified barrel export; standardised error hierarchy; frozen config; named constants everywhere; JSDoc on every public interface; **no source file over 250 lines** (largest: 231, `LiveReadingCard.tsx`). | `client/src/lib/index.ts` `client/src/lib/aqi.ts` `server/src/errors.ts` `server/src/config.ts` `.oxlintrc.json` |
 | **Security** | Zero secrets (the upstream needs no key). One input — a city name — validated by a zod enum; coordinates only from the server table (no SSRF/injection surface). Upstream JSON treated as untrusted: non-finite values dropped before they can render. Hard 20s upstream timeout. Typed errors sanitised by `toPublicError` — internals never leak. No persistence of anything the user enters. React-escaped rendering only. Full threat model in `SECURITY.md`. | `SECURITY.md` `server/src/actions.ts` `server/src/reading.ts` `server/src/errors.ts` |
-| **Efficiency** | One upstream fetch per cache miss (the 3-day fetch already contains the 1-day core data), a 10-minute per-city in-memory cache (errors never cached), `Cache-Control: public, max-age=600` on successful readings, and a 10-minute client `staleTime` so re-submitting the same city costs no network call. All domain math is O(1)–O(24) over a fixed 24-hour day (complexity table below). Stateless: no database reads or writes per request. Client bundle 474 KB JS (≈ 140 KB gzipped). The once-a-second IST clock re-renders only the header, never the page. | `server/src/service.ts` `client/src/components/Header.tsx` |
-| **Testing** | **60 tests, 435 assertions, 12 suites — all passing in ~100 ms.** 98.44% functions / 99.47% lines overall; 100% lines on every server module except `aqiMath` (a defensive fallthrough) and `openMeteo` (the 20-second abort-timer callback), and 100% on the client advice/dom/format/plan/toolsAdvice libraries. Boundary, regression, cache and error-path tests throughout — including the verdict-penalty direction regression and cache-hit/expiry/error tests. | `tests/*.test.ts` |
+| **Efficiency** | One upstream fetch per cache miss (the single 3-day fetch already contains every variable the plan needs), a 10-minute per-city in-memory cache (errors never cached), `Cache-Control: public, max-age=600` on successful readings, and a 10-minute client `staleTime` so re-submitting the same city costs no network call. All domain math is O(1)–O(24) over a fixed 24-hour day (complexity table below). Stateless: no database reads or writes per request. Client bundle 473 KB JS (≈ 140 KB gzipped). The once-a-second IST clock re-renders only the header, never the page. | `server/src/service.ts` `client/src/components/Header.tsx` |
+| **Testing** | **65 tests, 440 assertions, 13 suites — all passing in ~100 ms.** 98.53% functions / 99.52% lines overall; 100% lines on every server module except `aqiMath` (a defensive fallthrough) and `openMeteo` (the 20-second abort-timer callback), and 100% on the client advice/dom/format/plan/toolsAdvice libraries. Boundary, regression, cache and error-path tests throughout — including the verdict-penalty direction regression and cache-hit/expiry/error tests. | `tests/*.test.ts` |
 | **Accessibility** | WCAG 2.1 AA: one `h1`, semantic landmarks, WAI-ARIA tabs with arrow-key navigation, roving-tabindex city listbox wired as a combobox (`role="combobox"`, `aria-expanded`/`aria-controls`/`aria-activedescendant`), live-region announcements for loading and for the loaded plan, charts paired with a screen-reader-only per-hour value list plus text summaries, per-theme AA-contrast band/tool tokens (commuter orange darkened to 5.76:1 against white), visible focus outlines, zoom never disabled, ≥ 36px tap targets, full `prefers-reduced-motion` support. | `client/src/theme.css` `client/src/components/ToolTabs.tsx` `client/src/components/CityPicker.tsx` |
 | **Problem Statement Alignment** | Direct, feature-by-feature alignment with the brief — live AQI with source + timestamp and no invented readings, household-personalised plans, indoor-air actions, low-emission routines and sustainable alternatives with impact explained, across 48 Indian cities. Full mapping in the Alignment section below. | `client/src/lib/plan.ts` `client/src/lib/advice.ts` `server/src/service.ts` |
 
@@ -197,7 +198,8 @@ enforced by the compiler, the linter, the test suite, or all three.
   On the client, `lib/aqi.ts` owns AQI rules, `lib/plan.ts` plan derivation,
   `lib/advice.ts` guidance wording — and each component renders one section.
 - **Open-Closed (OCP).** The domain is data-driven: `AQI_BANDS`,
-  `SAFE_MINUTE_STEPS`, `COMMUTE_MODES` and the day-part windows are tables.
+  `SAFE_MINUTE_STEPS`, `COMMUTE_MODES` and the day-part windows (`DAY_PARTS`)
+  are tables.
   Adding a band, a commute mode or a safe-minute step is a data edit, not a
   logic change. A new failure mode is a new `AirQualityError` subclass — the
   action's single `catch` and the sanitiser need no modification.
@@ -206,9 +208,10 @@ enforced by the compiler, the linter, the test suite, or all three.
   handled uniformly through the `AirQualityError` base by `toPublicError`;
   no caller branches on concrete error types except to recover partial data.
 - **Interface Segregation (ISP).** Types are lean and purpose-specific —
-  `HourPoint`, `CurrentReading`, `DerivedPlan`, `PlanTextInput` — and
-  functions ask only for what they use: `dayPartText` takes
-  `Pick<DerivedPlan, "cleanest">`, not the whole plan. `PlanSetup` and
+  `HourPoint`, `CurrentReading`, `DerivedPlan` — and
+  functions ask only for what they use: `dayPartText` takes only a household
+  slice (`Pick<HouseholdInput, "profile" | "hasKids" | "hasSeniors">`) and a
+  `PlanCleanestRef`, not the whole plan. `PlanSetup` and
   `PlanResults` each receive exactly the props they render.
 - **Dependency Inversion (DIP).** The service depends on abstractions —
   the `fetchHourly` boundary, the pure shaping functions and the frozen
@@ -256,7 +259,13 @@ export function verdictForAqi(aqi: number, options: VerdictOptions): ActivityVer
 The same pattern holds server-side: EPA breakpoints exist only in
 `aqiMath.ts`, the city table only in `cities.ts`, error copy only in
 `errors.ts`, configuration only in `config.ts` — and a test pins the client
-city list to the server table so the two can never drift.
+city list to the server table so the two can never drift. The newest
+canonical helpers follow the same rule: `isSensitiveHousehold`,
+`hourOfIsoTime`, `aqiForHour`, `commuteModeById` and `errorResponse` each
+exist once and are the only place their logic lives; the three problem
+tools share one `TOOL_TABS` config, and the 10-minute window lives only
+in `SERVER_CONFIG.cacheTtlMs` (the client's `staleTime` and the HTTP
+`max-age` are derived from it).
 
 ### Layered Architecture — Clean Separation of Concerns
 
@@ -278,7 +287,7 @@ module directly (only the barrel), and the action never touches the upstream.
 ### Linting — Zero Warnings
 
 - **oxlint** with correctness rules as errors and pedantic + suspicious as
-  warnings: **0 warnings, 0 errors** across 41 files (211 rules).
+  warnings: **0 warnings, 0 errors** across 42 files (211 rules).
 - A small number of rules are deliberately configured in `.oxlintrc.json`,
   each for a stated reason: `eqeqeq` uses "smart" mode because `value != null`
   is the codebase's intentional null-and-undefined idiom; `no-array-sort` is
@@ -290,14 +299,14 @@ module directly (only the barrel), and the action never touches the upstream.
 ### Immutable Configuration
 
 `server/src/config.ts` exports one `Object.freeze`d `SERVER_CONFIG` — source
-name, upstream URL, 20-second timeout, timezone, variable lists, forecast
-windows. It cannot be mutated after startup, and a test proves both the
+name, upstream URL, 20-second timeout, timezone, variable list, forecast
+window, cache TTL. It cannot be mutated after startup, and a test proves both the
 freeze and that `openMeteo.ts`'s constants are re-exports of it, so the
 values can never drift into two copies.
 
 ### File-Size Discipline & Documentation
 
-- **No source file exceeds 250 lines** (largest today: `App.tsx` at 242,
+- **No source file exceeds 250 lines** (largest today: `LiveReadingCard.tsx` at 231,
   after the shell was split into `PlanSetup`, `PlanResults` and the
   `useTheme` hook). Tests and this README are the only longer files.
 - **JSDoc on every public interface**: every exported function, type and
@@ -318,20 +327,20 @@ a database path that must not appear in the public result.
 
 ---
 
-## 🧪 Testing (60 Tests Across 12 Suites)
+## 🧪 Testing (65 Tests Across 13 Suites)
 
-The suite is built with **Bun's test runner** and executes **60 tests with
-435 assertions across 12 suites, all passing in ~100 ms** — no network is
+The suite is built with **Bun's test runner** and executes **65 tests with
+440 assertions across 13 suites, all passing in ~100 ms** — no network is
 touched; the upstream fetch is stubbed at the boundary.
 
 ```
- 60 pass
+ 65 pass
  0 fail
- 435 expect() calls
-Ran 60 tests across 12 files.
+ 440 expect() calls
+Ran 65 tests across 13 files.
 ```
 
-**Coverage** (`bun test --coverage`): **98.44% functions, 99.47% lines**
+**Coverage** (`bun test --coverage`): **98.53% functions, 99.52% lines**
 overall. 100% of lines on the server modules `service`, `reading`, `errors`,
 `config`, `cities`, `schema`, `actions` and on the client `advice`, `dom`,
 `format`, `plan`, `options` and `toolsAdvice` libraries. The only uncovered
@@ -349,11 +358,12 @@ timer callback in `openMeteo.ts` (exercising it would need a 20-second test).
 | **AQI Rules** | `tests/aqi.test.ts` | 4 | Band ceilings and one-past-each-ceiling; clamping out-of-range values; verdict thresholds on *experienced* AQI; **regression: penalties raise, never lower, the experienced AQI**; safe minutes per step and age factor; band text tokens |
 | **EPA Derivation** | `tests/aqiMath.test.ts` | 5 | PM2.5 and PM10 segment endpoints exactly; linear interpolation mid-segment; the 500 cap; highest sub-index wins; null for missing inputs; non-finite/negative inputs ignored |
 | **Error Hierarchy** | `tests/errors.test.ts` | 2 | Every typed error's stable code; user message vs technical detail split; the sanitiser's leak-proofing (an internal error containing a file path collapses to a generic message, detail `null`) |
-| **City & Commute Tables** | `tests/options.test.ts` | 2 | **Exactly 48 cities**, alphabetical, no duplicates; client list ≡ server coordinate table; every coordinate a plausible point in India; exact-name city matching; commute factors (zero-emission modes = 0) |
+| **City & Commute Tables** | `tests/options.test.ts` | 4 | **Exactly 48 cities**, alphabetical, no duplicates; client list ≡ server coordinate table; every coordinate a plausible point in India; exact-name city matching; commute factors (zero-emission modes = 0); `commuteModeById` lookup + unknown-id rejection; `isCommuteModeId` guard |
 | **Service Orchestration** | `tests/service.test.ts` | 14 | Single upstream fetch (core + extras + outlook from one 3-day response); cache hit serves with no second fetch, TTL expiry refetches, errors never cached; unknown city rejected before any fetch; single fetch failure fatal + typed; blank AQI derived from PM at service level; all-empty response → `EmptyReadingError` carrying partials; midnight IST rollover |
 | **Formatting** | `tests/format.test.ts` | 5 | 24h → 12h hour labels; unparsable-input fallback; IST reading timestamps; weekday/date labels |
 | **Upstream Fetch** | `tests/openMeteo.test.ts` | 3 | URL built only from coordinates + fixed variables + IST timezone; HTTP status surfaced on non-OK; malformed responses rejected; network failures propagate |
-| **Frozen Config** | `tests/config.test.ts` | 3 | `SERVER_CONFIG` is frozen; fetch policy values (20s timeout, 1-day core / 3-day extras, IST); openMeteo constants are re-exports of the config (single source); core variables ⊆ extras variables |
+| **Frozen Config** | `tests/config.test.ts` | 3 | `SERVER_CONFIG` is frozen; fetch policy values (20s timeout, 3-day single fetch, IST); openMeteo constants are re-exports of the config (single source); the 10-minute cache TTL |
+| **API Client** | `tests/api.test.ts` | 3 | Shape guard: a well-shaped server response is returned; malformed or non-object payloads are rejected instead of trusted |
 | **DOM Helpers** | `tests/dom.test.ts` | 7 | Reduced-motion guard outside a DOM; null-tolerant scrolling; scroll behaviour/block arguments; clipboard failure reported honestly |
 
 **Mutation-style reasoning:** the suite is written against *behaviour*, not
@@ -398,7 +408,7 @@ See [SECURITY.md](SECURITY.md) for the full policy and threat model.
 
 ### Bounded Work (Application-Layer Rate Posture)
 
-- One request performs **at most two** upstream fetches, each hard-capped at
+- One request performs **at most one** upstream fetch (zero on a cache hit), each hard-capped at
   **20 seconds**; there are no loops over user input, no uploads, and nothing
   is persisted. Edge rate limiting and transport security belong to the
   serving layer (below).
@@ -447,10 +457,10 @@ The app code does not terminate HTTP; a deployment should serve it with:
 
 ### Measured Numbers (not estimates)
 
-- **Unit suite:** 60 tests complete in **~100 ms**; the strict typecheck of
+- **Unit suite:** 65 tests complete in **~100 ms**; the strict typecheck of
   both projects and the lint pass each complete in seconds locally.
 - **Client bundle:** three files totalling **504 KB
-  (474 KB JS, ≈ 140 KB gzipped)** — `index.html` plus one JS and one CSS asset,
+  (473 KB JS, ≈ 140 KB gzipped)** — `index.html` plus one JS and one CSS asset,
   beyond the display font.
 - **Server per request:** exactly one upstream HTTPS call on a cache miss,
   zero on a cache hit (verified live: first Mumbai request 1.31 s, second
@@ -458,8 +468,8 @@ The app code does not terminate HTTP; a deployment should serve it with:
 
 ### Architectural Optimisations
 
-- **One fetch, one cache** (`server/src/service.ts`): the 3-day extras fetch
-  already contains the 1-day core variables, so a second call was pure
+- **One fetch, one cache** (`server/src/service.ts`): the single 3-day fetch
+  already contains every variable the plan needs, so a second call was pure
   waste; the raw block is cached per city for 10 minutes (`cacheTtlMs`,
   errors never cached), `GET /api/aqi` answers `Cache-Control: public,
   max-age=600` on success, and the client keeps readings fresh for the
@@ -503,14 +513,14 @@ The app code does not terminate HTTP; a deployment should serve it with:
 | Brief Requirement | How This App Solves It |
 | --- | --- |
 | GenAI-era help for **families and communities facing winter smog** | Household-first design: profiles for parents, seniors, professionals and students; advice keyed to who is actually at home, not to a generic "public" |
-| **Live AQI only** — real readings, with source and timestamp, never invented | Server fetches Open-Meteo CAMS fresh on every request; every reading renders with its source name and reading timestamp; a failed feed shows an error and **no plan** |
+| **Live AQI only** — real readings, with source and timestamp, never invented | Server fetches Open-Meteo CAMS fresh on every cache miss (10-minute per-city cache); every reading renders with its source name and reading timestamp; a failed feed shows an error and **no plan** |
 | **Personalised by household and location** | 48-city selector (no default — the user must choose) + household profile, kids/seniors at home, commute mode and distance, purifier and plants |
 | **Low-emission daily routines** | Morning/afternoon/evening plan, cleanest-hour timing for errands and ventilation, Go / Limit / Avoid per activity |
 | **Indoor air-quality actions** | Purifier mode by AQI, ventilation timed to the cleanest hour, indoor-source warnings, wet-mopping — adapted to the home's actual equipment |
 | **Sustainable alternatives with impact explained** | Commute switch quantified from the user's real distance (kg CO₂/day and per week), trip-timing and trip-merging advice with the exposure reasoning stated |
 | **Children and other vulnerable groups** | Dedicated Child Health & School-Day Checker: safe outdoor minutes by age group, evening play verdict, school-day guidance, symptom watchlist |
 | **People who must be outdoors** | Commuter & Outdoor-Worker Shield: cleanest departure window, mask guidance by AQI, break scheduling for outdoor work |
-| **Affordability** | Low-Cost Clean-Air Plan tiered from ₹0 to ~₹2,500 — sealing and timing before any purchase |
+| **Affordability** | Low-Cost Clean-Air Plan — six budget-ordered steps from ₹0 to ~₹2,500 — sealing and timing before any purchase |
 
 ---
 
@@ -598,12 +608,13 @@ cd urban-air-quality-assistant
 bun install --frozen-lockfile
 ```
 
-### 2. Verify (the three gates CI runs)
+### 2. Verify (the four gates CI runs)
 
 ```sh
 bun run typecheck   # strict TypeScript — client and server, 0 errors
 bun run lint        # oxlint — 0 warnings, 0 errors
-bun test            # 60 tests, 435 assertions — all passing
+bun test --coverage # 65 tests, 440 assertions — all passing, with coverage
+bun run build       # bundles the client into client/dist
 ```
 
 ### 3. Production Build
@@ -699,10 +710,9 @@ gcloud run deploy urban-air-quality-assistant \
 
 ### The Three Problem Tools (tabbed, and pinned to the bottom bar)
 
-1. **Low-Cost Clean-Air Plan** — tiered actions from ₹0 (sealing,
-   ventilation timing, wet-mopping) through ~₹500 (door seals, plants as
-   support) to ~₹2,500 (a DIY fan-and-filter build), each with what it
-   actually does to indoor PM.
+1. **Low-Cost Clean-Air Plan** — six budget-ordered steps from ₹0 (ventilation
+   timing, wet-mopping) through ₹150–600 (door seals, N95 masks) to ₹1,800–2,500
+   (a DIY fan-and-filter build), each with what it actually does to indoor PM.
 2. **Child Health & School-Day Checker** — safe outdoor minutes by age
    group from the canonical step table, the evening play verdict, school-day
    guidance keyed to the AQI ranges where schools restrict or close, and a

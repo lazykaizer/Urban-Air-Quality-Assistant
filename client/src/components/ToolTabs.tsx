@@ -16,27 +16,32 @@ interface ToolTabsProps {
   readonly household: HouseholdInput;
 }
 
-const TOOL_TABS: readonly {
+/** Single source of truth for the three problem tools: full label for the tab buttons and jump buttons, short label for the pinned bottom bar. */
+export const TOOL_TABS: readonly {
   readonly id: ToolTabId;
   readonly label: string;
+  readonly shortLabel: string;
   readonly bgVar: string;
   readonly textVar: string;
 }[] = [
   {
     id: "clean-air",
     label: "Low-Cost Clean-Air Plan",
+    shortLabel: "Low-Cost Clean-Air Plan",
     bgVar: "var(--tool-clean-bg)",
     textVar: "var(--tool-clean-text)",
   },
   {
     id: "child-health",
     label: "Child Health & School-Day Checker",
+    shortLabel: "Child Health & School Day",
     bgVar: "var(--tool-child-bg)",
     textVar: "var(--tool-child-text)",
   },
   {
     id: "commuter-shield",
     label: "Commuter & Outdoor-Worker Shield",
+    shortLabel: "Commuter & Worker Shield",
     bgVar: "var(--tool-commute-bg)",
     textVar: "var(--tool-commute-text)",
   },

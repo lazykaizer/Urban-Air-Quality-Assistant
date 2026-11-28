@@ -12,7 +12,6 @@ import {
 import {
   childHealthGuide,
   commuterShield,
-  lowCostPlan,
   lowCostSteps,
   sustainableAlternatives,
 } from "../client/src/lib/toolsAdvice";
@@ -64,9 +63,6 @@ describe("advice wording", () => {
     const noPurifier = indoorActions(170, { hasPurifier: false, hasPlants: false }, null);
     expect(noPurifier[1]).toContain("wet-mop");
 
-    const tiers = lowCostPlan(170, { hasPurifier: true });
-    expect(tiers.map((t) => t.budget)).toEqual(["₹0", "~₹500", "~₹2,500"]);
-
     const steps = lowCostSteps({ time: "2026-11-27T00:00", label: "12 AM", aqi: 140 }, { hasPurifier: false });
     expect(steps.length).toBe(6);
     expect(steps[0]?.cost).toBe("₹0");
@@ -113,11 +109,6 @@ describe("advice wording", () => {
       { hasPurifier: true },
     );
     expect(purifierSteps[5]?.description).toContain("Keep your HEPA purifier running");
-
-    const calmTiers = lowCostPlan(50, { hasPurifier: false });
-    expect(calmTiers[0]?.actions.join(" ")).toContain("Cross-ventilate");
-    const spareFilter = lowCostPlan(170, { hasPurifier: false });
-    expect(spareFilter[2]?.actions.join(" ")).toContain("Tape a pleated HEPA");
 
     expect(childHealthGuide(150).schoolGuidance).toContain("shorten outdoor sports");
     expect(sustainableAlternatives("car", 0).summary).toContain("above 0 km");

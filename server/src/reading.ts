@@ -46,6 +46,22 @@ export function formatIstHourPrefix(now: Date): { date: string; hourPrefix: stri
 }
 
 /**
+ * Resolves one hour's AQI from the feed value, else EPA-derives it from PM.
+ * Returns the AQI (or `null` when neither source yields one) and whether it was derived.
+ */
+export function aqiForHour(
+  feedAqi: number | null,
+  pm25: number | null,
+  pm10: number | null,
+): { readonly aqi: number | null; readonly derived: boolean } {
+  if (feedAqi != null) {
+    return { aqi: Math.round(feedAqi), derived: false };
+  }
+  const derivedAqi = deriveAqiFromPm(pm25, pm10);
+  return { aqi: derivedAqi, derived: derivedAqi != null };
+}
+
+/**
  * Shapes raw upstream hourly arrays into validated `HourPoint` items.
  * When `us_aqi` is blank or invalid, computes US EPA AQI from PM and sets `derived: true`.
  */
@@ -61,25 +77,8 @@ export function toHourlyPoints(hourly: RawHourlyBlock, todayIstDate?: string): H
     const pm25 = finiteOrNull(arrayValue(hourly.pm2_5, i));
     const pm10 = finiteOrNull(arrayValue(hourly.pm10, i));
     const feedAqi = finiteOrNull(arrayValue(hourly.us_aqi, i));
-
-    if (feedAqi != null) {
-      points.push({
-        time: rawTime,
-        aqi: Math.round(feedAqi),
-        pm25,
-        pm10,
-        derived: false,
-      });
-    } else {
-      const derivedAqi = deriveAqiFromPm(pm25, pm10);
-      points.push({
-        time: rawTime,
-        aqi: derivedAqi,
-        pm25,
-        pm10,
-        derived: derivedAqi != null,
-      });
-    }
+    const { aqi, derived } = aqiForHour(feedAqi, pm25, pm10);
+    points.push({ time: rawTime, aqi, pm25, pm10, derived });
   }
   return points;
 }
@@ -146,7 +145,7 @@ export function buildOutlook(
     const feedAqi = finiteOrNull(arrayValue(extrasHourly.us_aqi, i));
     const pm25 = finiteOrNull(arrayValue(extrasHourly.pm2_5, i));
     const pm10 = finiteOrNull(arrayValue(extrasHourly.pm10, i));
-    const aqi = feedAqi != null ? Math.round(feedAqi) : deriveAqiFromPm(pm25, pm10);
+    const { aqi } = aqiForHour(feedAqi, pm25, pm10);
     if (aqi == null) continue;
 
     const previous = maxByDate.get(date);

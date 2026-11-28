@@ -3,8 +3,8 @@
 # Multi-stage, two targets from one file:
 #
 # - `docker compose run --rm verify` builds the `verify` target and
-#   runs the full gate suite (strict typecheck, lint, all unit tests)
-#   in an isolated, non-root container.
+#   runs the full gate suite (strict typecheck, lint, unit tests with
+#   coverage, production build) in an isolated, non-root container.
 # - `docker build -t urban-air-quality-assistant .` builds the
 #   `runtime` target (the default): it bundles the client, then serves
 #   the app with the standalone Bun server. The server reads
@@ -28,7 +28,7 @@ COPY . .
 USER bun
 HEALTHCHECK --interval=30s --timeout=5s \
   CMD bun --version || exit 1
-CMD ["sh", "-c", "bun run typecheck && bun run lint && bun test tests/"]
+CMD ["sh", "-c", "bun run typecheck && bun run lint && bun test --coverage tests/ && bun run build"]
 
 FROM oven/bun:1.3.10-alpine AS runtime
 WORKDIR /app

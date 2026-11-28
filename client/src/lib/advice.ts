@@ -39,6 +39,13 @@ export interface PlanCleanestRef {
   readonly cleanest: HourExtreme | null;
 }
 
+/** Whether the household needs sensitive-group judging (a senior profile, or kids/seniors at home). */
+export function isSensitiveHousehold(
+  household: Pick<HouseholdInput, "profile" | "hasKids" | "hasSeniors">,
+): boolean {
+  return household.profile === "senior" || household.hasKids || household.hasSeniors;
+}
+
 /** Returns day-part guidance tailored to the household profile and cleanest hour. */
 export function dayPartText(
   part: "morning" | "afternoon" | "evening",
@@ -54,8 +61,7 @@ export function dayPartText(
     ref.cleanest != null
       ? ` Cleanest hour today is ${ref.cleanest.label} (AQI ${ref.cleanest.aqi}).`
       : "";
-  const sensitive =
-    household.profile === "senior" || household.hasKids || household.hasSeniors;
+  const sensitive = isSensitiveHousehold(household);
 
   if (part === "morning") {
     if (avgAqi > BREAK_STRICT_THRESHOLD) {

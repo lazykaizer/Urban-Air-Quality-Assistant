@@ -1,6 +1,6 @@
 import type { AirQualityResponse } from "../../../server/src/schema";
 import { AQI_BANDS, AQI_MAX, formatIstTimestamp, type DerivedPlan } from "../lib";
-import type { ToolTabId } from "./ToolTabs";
+import { TOOL_TABS, type ToolTabId } from "./ToolTabs";
 
 interface LiveReadingCardProps {
   readonly reading: AirQualityResponse;
@@ -200,30 +200,17 @@ export function LiveReadingCard({
           They also stay pinned at the bottom of your screen while you scroll — tap one any time.
         </p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
-          <button
-            type="button"
-            onClick={() => onJumpToTool("clean-air")}
-            className="rounded-xl px-4 py-2.5 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--tool-clean-bg)" }}
-          >
-            Low-Cost Clean-Air Plan
-          </button>
-          <button
-            type="button"
-            onClick={() => onJumpToTool("child-health")}
-            className="rounded-xl px-4 py-2.5 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--tool-child-bg)" }}
-          >
-            Child Health &amp; School-Day Checker
-          </button>
-          <button
-            type="button"
-            onClick={() => onJumpToTool("commuter-shield")}
-            className="rounded-xl px-4 py-2.5 text-xs font-bold text-white"
-            style={{ backgroundColor: "var(--tool-commute-bg)" }}
-          >
-            Commuter &amp; Outdoor-Worker Shield
-          </button>
+          {TOOL_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onJumpToTool(tab.id)}
+              className="rounded-xl px-4 py-2.5 text-xs font-bold text-white"
+              style={{ backgroundColor: tab.bgVar }}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
       </div>
     </section>

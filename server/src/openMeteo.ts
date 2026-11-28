@@ -7,14 +7,10 @@ export const OPEN_METEO_BASE_URL = SERVER_CONFIG.openMeteoBaseUrl;
 export const UPSTREAM_TIMEOUT_MS = SERVER_CONFIG.timeoutMs;
 /** Canonical IST timezone string (re-exported from `SERVER_CONFIG`). */
 export const TIMEZONE = SERVER_CONFIG.timezone;
-/** Forecast days for the fatal core fetch (re-exported from `SERVER_CONFIG`). */
-export const CORE_FORECAST_DAYS = SERVER_CONFIG.coreForecastDays;
-/** Forecast days for the non-fatal extras fetch (re-exported from `SERVER_CONFIG`). */
-export const EXTRAS_FORECAST_DAYS = SERVER_CONFIG.extrasForecastDays;
-/** Hourly variables for the core reading (re-exported from `SERVER_CONFIG`). */
-export const CORE_VARIABLES = SERVER_CONFIG.coreVariables;
-/** Hourly variables for pollutant details and outlook (re-exported from `SERVER_CONFIG`). */
-export const EXTRAS_VARIABLES = SERVER_CONFIG.extrasVariables;
+/** Forecast days for the single upstream fetch (re-exported from `SERVER_CONFIG`). */
+export const FORECAST_DAYS = SERVER_CONFIG.forecastDays;
+/** Hourly variables for the single upstream fetch (re-exported from `SERVER_CONFIG`). */
+export const FETCH_VARIABLES = SERVER_CONFIG.variables;
 
 /** Raw `hourly` block shape returned by Open-Meteo. */
 export interface RawHourlyBlock {
@@ -83,7 +79,19 @@ export async function fetchHourly(
       throw new UpstreamUnreachableError("Open-Meteo response was missing hourly time series.");
     }
 
-    return { hourly: payload.hourly as RawHourlyBlock };
+    // Build the block field-by-field instead of casting the untrusted
+    // payload: every value stays `unknown` until `reading.ts` validates it.
+    const hourly = payload.hourly;
+    return {
+      hourly: {
+        time: hourly.time,
+        us_aqi: hourly.us_aqi,
+        pm2_5: hourly.pm2_5,
+        pm10: hourly.pm10,
+        nitrogen_dioxide: hourly.nitrogen_dioxide,
+        ozone: hourly.ozone,
+      },
+    };
   } catch (err: unknown) {
     if (err instanceof UpstreamUnreachableError) {
       throw err;

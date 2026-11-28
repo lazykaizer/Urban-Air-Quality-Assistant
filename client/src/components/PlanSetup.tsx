@@ -2,7 +2,7 @@ import type { FormEvent, RefObject } from "react";
 import {
   COMMUTE_MODES,
   PROFILE_OPTIONS,
-  type CommuteModeId,
+  isCommuteModeId,
   type HouseholdInput,
 } from "../lib";
 import { CityPicker } from "./CityPicker";
@@ -18,6 +18,17 @@ interface PlanSetupProps {
   readonly isLoading: boolean;
   readonly onSubmit: () => void;
 }
+
+/** The four household yes/no toggles, defined once as data instead of four near-identical blocks. */
+const HOUSEHOLD_TOGGLES: readonly {
+  readonly key: "hasKids" | "hasSeniors" | "hasPurifier" | "hasPlants";
+  readonly label: string;
+}[] = [
+  { key: "hasKids", label: "Children at home" },
+  { key: "hasSeniors", label: "Seniors at home" },
+  { key: "hasPurifier", label: "We have an air purifier" },
+  { key: "hasPlants", label: "We have indoor plants" },
+];
 
 /** Stacked Step 1 city selector and Step 2 household configuration cards. */
 export function PlanSetup({
@@ -83,50 +94,20 @@ export function PlanSetup({
           </div>
 
           <div className="grid gap-2.5 sm:grid-cols-2 text-sm">
-            <label className="flex items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={household.hasKids}
-                onChange={(event) =>
-                  onChangeHousehold({ ...household, hasKids: event.target.checked })
-                }
-                className="h-4 w-4 accent-[#0d8056]"
-              />
-              <span>Children at home</span>
-            </label>
-            <label className="flex items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={household.hasSeniors}
-                onChange={(event) =>
-                  onChangeHousehold({ ...household, hasSeniors: event.target.checked })
-                }
-                className="h-4 w-4 accent-[#0d8056]"
-              />
-              <span>Seniors at home</span>
-            </label>
-            <label className="flex items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={household.hasPurifier}
-                onChange={(event) =>
-                  onChangeHousehold({ ...household, hasPurifier: event.target.checked })
-                }
-                className="h-4 w-4 accent-[#0d8056]"
-              />
-              <span>We have an air purifier</span>
-            </label>
-            <label className="flex items-center gap-2.5">
-              <input
-                type="checkbox"
-                checked={household.hasPlants}
-                onChange={(event) =>
-                  onChangeHousehold({ ...household, hasPlants: event.target.checked })
-                }
-                className="h-4 w-4 accent-[#0d8056]"
-              />
-              <span>We have indoor plants</span>
-            </label>
+            {HOUSEHOLD_TOGGLES.map((toggle) => (
+              <label key={toggle.key} className="flex items-center gap-2.5">
+                <input
+                  type="checkbox"
+                  checked={household[toggle.key]}
+                  onChange={(event) =>
+                    onChangeHousehold({ ...household, [toggle.key]: event.target.checked })
+                  }
+                  className="h-4 w-4"
+                  style={{ accentColor: "var(--accent-strong)" }}
+                />
+                <span>{toggle.label}</span>
+              </label>
+            ))}
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -134,12 +115,12 @@ export function PlanSetup({
               <span>How do you usually travel?</span>
               <select
                 value={household.commuteMode}
-                onChange={(event) =>
-                  onChangeHousehold({
-                    ...household,
-                    commuteMode: event.target.value as CommuteModeId,
-                  })
-                }
+                onChange={(event) => {
+                  const next = event.target.value;
+                  if (isCommuteModeId(next)) {
+                    onChangeHousehold({ ...household, commuteMode: next });
+                  }
+                }}
                 className="rounded-lg border px-3 py-2 text-sm"
                 style={{
                   backgroundColor: "var(--input-bg)",

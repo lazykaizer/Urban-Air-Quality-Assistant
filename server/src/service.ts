@@ -39,10 +39,11 @@ function hasExtrasArrays(hourly: RawHourlyBlock): boolean {
 /**
  * Orchestrates live air-quality loading for one supported Indian city.
  *
- * One upstream fetch per cache miss: the 3-day extras fetch already
- * contains every variable the old 1-day core fetch asked for
- * (pm10, pm2_5, us_aqi), so today's core points are derived from the
- * same response instead of a second call. A single fetch failure is
+ * One upstream fetch per cache miss: the single 3-day fetch already
+ * contains every variable the plan needs (pm10, pm2_5, us_aqi,
+ * nitrogen_dioxide, ozone), so today's core points, the pollutant
+ * details and the 3-day outlook are all derived from the same response
+ * instead of a second call. A single fetch failure is
  * fatal (fail closed) — no invented reading, no partial core.
  */
 export async function loadAirQuality(
@@ -63,8 +64,8 @@ export async function loadAirQuality(
     const fetched = await fetchHourly(
       city.lat,
       city.lon,
-      SERVER_CONFIG.extrasForecastDays,
-      SERVER_CONFIG.extrasVariables,
+      SERVER_CONFIG.forecastDays,
+      SERVER_CONFIG.variables,
     );
     hourlyBlock = fetched.hourly;
     blockCache.set(city.name, { hourly: hourlyBlock, cachedAtMs: nowMs });

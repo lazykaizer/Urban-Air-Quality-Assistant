@@ -1,13 +1,22 @@
 const IST_TIMEZONE = "Asia/Kolkata";
 
-/** Formats an ISO local hour string (`YYYY-MM-DDTHH:00`) as a compact 12-hour label (e.g. `2 PM`). */
-export function formatHourLabel(isoTime: string): string {
+/** Extracts the 0–23 hour from an ISO local timestamp (`YYYY-MM-DDTHH:MM…`); `null` when absent or invalid. */
+export function hourOfIsoTime(isoTime: string): number | null {
   const match = /T(\d{2}):\d{2}/u.exec(isoTime);
   if (match?.[1] == null) {
-    return isoTime || "—";
+    return null;
   }
   const hour = Number(match[1]);
   if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    return null;
+  }
+  return hour;
+}
+
+/** Formats an ISO local hour string (`YYYY-MM-DDTHH:00`) as a compact 12-hour label (e.g. `2 PM`). */
+export function formatHourLabel(isoTime: string): string {
+  const hour = hourOfIsoTime(isoTime);
+  if (hour == null) {
     return isoTime || "—";
   }
   if (hour === 0) return "12 AM";

@@ -1,14 +1,16 @@
 import type { AirQualityResponse, HourPoint } from "../../../server/src/schema";
 import {
+  MASK_THRESHOLD,
   dayPartText,
   indoorActions,
+  isSensitiveHousehold,
   playVerdictCopy,
   type HouseholdInput,
   type HourExtreme,
 } from "./advice";
 import { commuterShield, sustainableAlternatives } from "./toolsAdvice";
 import { bandForAqi, verdictForAqi, type ActivityVerdict, type AqiBand } from "./aqi";
-import { formatHourLabel, formatIstTimestamp } from "./format";
+import { formatHourLabel, formatIstTimestamp, hourOfIsoTime } from "./format";
 
 /** Morning, afternoon, or evening block in the personal day plan. */
 export interface DayPartSummary {
@@ -49,9 +51,24 @@ export interface DerivedPlan {
   readonly planText: string;
 }
 
+/** One day-part window, defined as data: moving a window is a table edit, not a logic change. */
+interface DayPartConfig {
+  readonly id: "morning" | "afternoon" | "evening";
+  readonly title: string;
+  readonly windowLabel: string;
+  readonly startHour: number;
+  readonly endHour: number;
+}
+
+/** Morning / afternoon / evening windows (inclusive hours, IST wall clock). */
+const DAY_PARTS: readonly DayPartConfig[] = Object.freeze([
+  { id: "morning", title: "Morning", windowLabel: "6 AM – 11 AM", startHour: 6, endHour: 11 },
+  { id: "afternoon", title: "Afternoon", windowLabel: "12 PM – 4 PM", startHour: 12, endHour: 16 },
+  { id: "evening", title: "Evening", windowLabel: "5 PM – 9 PM", startHour: 17, endHour: 21 },
+]);
+
 function hourOfPoint(point: HourPoint): number {
-  const match = /T(\d{2}):/u.exec(point.time);
-  return match?.[1] != null ? Number(match[1]) : -1;
+  return hourOfIsoTime(point.time) ?? -1;
 }
 
 function averageRange(points: readonly HourPoint[], startHour: number, endHour: number): number | null {
@@ -96,37 +113,23 @@ export function derivePlan(reading: AirQualityResponse, household: HouseholdInpu
 
   const currentAqi = reading.current.aqi;
   const band = bandForAqi(currentAqi);
-  const sensitiveHousehold =
-    household.profile === "senior" || household.hasKids || household.hasSeniors;
+  const sensitiveHousehold = isSensitiveHousehold(household);
 
   const { cleanest, worst } = findExtremes(reading.hourly);
-  const morningAvg = averageRange(reading.hourly, 6, 11);
-  const afternoonAvg = averageRange(reading.hourly, 12, 16);
-  const eveningAvg = averageRange(reading.hourly, 17, 21);
 
-  const dayParts: DayPartSummary[] = [
-    {
-      id: "morning",
-      title: "Morning",
-      windowLabel: "6 AM – 11 AM",
-      avgAqi: morningAvg,
-      text: dayPartText("morning", morningAvg, household, { cleanest }),
-    },
-    {
-      id: "afternoon",
-      title: "Afternoon",
-      windowLabel: "12 PM – 4 PM",
-      avgAqi: afternoonAvg,
-      text: dayPartText("afternoon", afternoonAvg, household, { cleanest }),
-    },
-    {
-      id: "evening",
-      title: "Evening",
-      windowLabel: "5 PM – 9 PM",
-      avgAqi: eveningAvg,
-      text: dayPartText("evening", eveningAvg, household, { cleanest }),
-    },
-  ];
+  const dayParts: DayPartSummary[] = DAY_PARTS.map((part) => {
+    const avgAqi = averageRange(reading.hourly, part.startHour, part.endHour);
+    return {
+      id: part.id,
+      title: part.title,
+      windowLabel: part.windowLabel,
+      avgAqi,
+      text: dayPartText(part.id, avgAqi, household, { cleanest }),
+    };
+  });
+  const morningAvg = dayParts.find((part) => part.id === "morning")?.avgAqi ?? null;
+  const afternoonAvg = dayParts.find((part) => part.id === "afternoon")?.avgAqi ?? null;
+  const eveningAvg = dayParts.find((part) => part.id === "evening")?.avgAqi ?? null;
 
   const eveningOrCurrent = eveningAvg ?? currentAqi;
   const playVerdict = verdictForAqi(eveningOrCurrent, { sensitive: true, strenuous: true });
@@ -156,7 +159,7 @@ export function derivePlan(reading: AirQualityResponse, household: HouseholdInpu
     {
       activity: "Cycle / walk commute",
       verdict: verdictForAqi(currentAqi, { sensitive: sensitiveHousehold, strenuous: true }),
-      detail: currentAqi >= 100 ? "Use fitted N95 if outdoors" : "Low-emission travel safe",
+      detail: currentAqi >= MASK_THRESHOLD ? "Use fitted N95 if outdoors" : "Low-emission travel safe",
     },
     {
       activity: "Open windows for airing",
@@ -178,7 +181,7 @@ export function derivePlan(reading: AirQualityResponse, household: HouseholdInpu
     `Cleanest hour: ${cleanest != null ? `${cleanest.label} (AQI ${cleanest.aqi})` : "Unavailable"} · Worst hour: ${worst != null ? `${worst.label} (AQI ${worst.aqi})` : "Unavailable"}`,
     `Evening outdoor play (${playTag}): ${playLine}`,
     ...dayParts.map((part) => `- ${part.title} (${part.windowLabel}): ${part.text}`),
-    `Indoor air: ${indoor[0]} ${indoor[1]}`,
+    `Indoor air: ${indoor.join(" ")}`,
     `Commute & mask: ${shield.maskGuidance}`,
     `Sustainable switch: ${co2.summary}`,
   ].join("\n");

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { getAirQuality } from "./actions";
+import { SERVER_CONFIG } from "./config";
 
 const DEFAULT_PORT = 3000;
 const DIST_DIR = path.resolve(import.meta.dir, "../../client/dist");
@@ -70,7 +71,11 @@ const server = Bun.serve({
       // Live readings are cacheable for the same 10 minutes the service
       // layer caches them (hourly data only changes hourly); errors are
       // never cached, so a failed feed is retried on the next request.
-      const cacheControl = result.ok ? "public, max-age=600" : "no-store";
+      // The seconds value is derived from the single config TTL, never
+      // hard-coded, so the three 10-minute values cannot drift apart.
+      const cacheControl = result.ok
+        ? `public, max-age=${Math.round(SERVER_CONFIG.cacheTtlMs / 1000)}`
+        : "no-store";
       return withSecurityHeaders(
         Response.json(result, {
           status,

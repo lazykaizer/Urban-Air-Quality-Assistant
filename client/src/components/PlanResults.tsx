@@ -10,7 +10,7 @@ import {
 } from "../lib";
 import { HourlyChart } from "./HourlyChart";
 import { LiveReadingCard } from "./LiveReadingCard";
-import { ToolTabs, type ToolTabId } from "./ToolTabs";
+import { TOOL_TABS, ToolTabs, type ToolTabId } from "./ToolTabs";
 
 interface PlanResultsProps {
   readonly reading: AirQualityResponse;
@@ -26,16 +26,6 @@ function verdictBg(verdict: ActivityVerdict): string {
   if (verdict === "Limit") return "var(--verdict-limit-bg)";
   return "var(--verdict-avoid-bg)";
 }
-
-const PINNED_BUTTONS: readonly {
-  readonly id: ToolTabId;
-  readonly label: string;
-  readonly bgVar: string;
-}[] = [
-  { id: "clean-air", label: "Low-Cost Clean-Air Plan", bgVar: "var(--tool-clean-bg)" },
-  { id: "child-health", label: "Child Health & School Day", bgVar: "var(--tool-child-bg)" },
-  { id: "commuter-shield", label: "Commuter & Worker Shield", bgVar: "var(--tool-commute-bg)" },
-];
 
 /** Stacked reading, tools, hourly chart, personal day plan, indoor/CO₂ sections, and pinned bar. */
 export function PlanResults({
@@ -200,7 +190,7 @@ export function PlanResults({
             Your 3 tools — tap to open · {reading.city.toUpperCase()} AQI {plan.currentAqi}
           </p>
           <div className="grid grid-cols-3 gap-2">
-            {PINNED_BUTTONS.map((btn) => {
+            {TOOL_TABS.map((btn) => {
               const selected = btn.id === activeTab;
               return (
                 <button
@@ -214,7 +204,7 @@ export function PlanResults({
                     color: selected ? "#ffffff" : "var(--text)",
                   }}
                 >
-                  {btn.label}
+                  {btn.shortLabel}
                 </button>
               );
             })}

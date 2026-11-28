@@ -3,6 +3,62 @@
 All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased] — 2026-11-28 (attempt 3, Code Quality pass)
+
+Second Hack2Skill attempt scored 97.76 (Code Quality 90, everything else
+100). This pass removes the dead code, duplication, unsafe casts and
+stale README claims that were holding Code Quality at 90. No user-facing
+feature, UI text or behaviour changed, except the exported .txt plan now
+includes all four indoor-action lines instead of only the first two
+(the on-screen Indoor section already showed all four).
+
+### Changed
+
+- Deleted dead code that only tests kept alive: `lowCostPlan()` +
+  `LowCostTier` (the UI renders `lowCostSteps()` only) and the
+  `coreForecastDays` / `coreVariables` config left over from the old
+  two-fetch model. The surviving fetch config is renamed to
+  `forecastDays` / `variables` (`FORECAST_DAYS` / `FETCH_VARIABLES`),
+  so no "core vs extras" language remains in code.
+- DRY: new canonical helpers `isSensitiveHousehold()`,
+  `hourOfIsoTime()`, `aqiForHour()` and `errorResponse()` replace
+  predicates, hour-parsing regexes, feed/derive logic and the two
+  error-response literals that were written out twice. Day-part
+  windows are now the `DAY_PARTS` table; the mask check uses the
+  `MASK_THRESHOLD` constant; the three problem tools share one
+  `TOOL_TABS` config (full label + short label for the pinned bar);
+  the four household toggles are one config array.
+- Single source for the 10-minute window: `SERVER_CONFIG.cacheTtlMs`
+  is now the only `600_000` in the codebase — the client's `staleTime`
+  and the HTTP `Cache-Control: max-age` are derived from it.
+- Unsafe patterns removed: the `!` assertions and fake-date hack in
+  `toolsAdvice.ts` (new `commuteModeById()` lookup), the `as` cast on
+  network JSON in `api.ts` (narrow runtime shape guard, tested),
+  the `as CommuteModeId` select cast (new `isCommuteModeId()` guard),
+  the `as RawHourlyBlock` cast in `openMeteo.ts` (explicit
+  field-by-field construction). One deliberate exception remains:
+  the `as unknown as` cast for `CITY_NAMES` (zod enum tuple), where
+  every type-safe replacement either drops coverage or weakens the
+  enum — documented in `attempt3-report-2-reaudit.md`.
+- CI: `.github/workflows/ci.yml` now also runs the production build
+  and tests with coverage (four gates, not three); the Dockerfile
+  `verify` target runs the same four gates.
+- README: every stale claim corrected and every number re-verified —
+  largest file, test count/assertions, bundle size, the "at most two
+  fetches" and "fresh on every request" lines, the non-existent
+  `PlanTextInput` type, the "tiered" low-cost description, and the
+  frozen-config test-table row.
+
+### Added
+
+- Tests: 65 tests / 440 assertions (was 60 / 435), 13 suites — new
+  `tests/api.test.ts` (shape guard) plus `commuteModeById` and
+  `isCommuteModeId` coverage. Coverage is now 98.53% functions /
+  99.52% lines (was 98.44% / 99.47%); client bundle 473 KB JS (was
+  474 KB). Verified live after the pass: `PORT=8080`, Mumbai AQI 151,
+  cached call 0.001 s, `Cache-Control: public, max-age=600`, unknown
+  city still a clean `UNKNOWN_CITY` error with no invented reading.
+
 ## [Unreleased] — 2026-11-28
 
 Efficiency, testing and accessibility pass after the first Hack2Skill

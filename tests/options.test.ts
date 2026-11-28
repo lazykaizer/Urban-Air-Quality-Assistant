@@ -1,5 +1,12 @@
 import { describe, expect, it } from "bun:test";
-import { CITIES as CLIENT_CITIES, COMMUTE_MODES, matchCityExact } from "../client/src/lib/options";
+import {
+  CITIES as CLIENT_CITIES,
+  COMMUTE_MODES,
+  commuteModeById,
+  isCommuteModeId,
+  matchCityExact,
+  type CommuteModeId,
+} from "../client/src/lib/options";
 import { CITIES as SERVER_CITIES } from "../server/src/cities";
 
 describe("city and commute tables", () => {
@@ -29,5 +36,18 @@ describe("city and commute tables", () => {
     expect(COMMUTE_MODES.find((m) => m.id === "cycle")?.kgCo2PerKm).toBe(0);
     expect(COMMUTE_MODES.find((m) => m.id === "walk")?.kgCo2PerKm).toBe(0);
     expect(COMMUTE_MODES.find((m) => m.id === "wfh")?.kgCo2PerKm).toBe(0);
+  });
+
+  it("looks up commute modes by id and rejects unknown ids", () => {
+    expect(commuteModeById("metro").kgCo2PerKm).toBe(0.03);
+    expect(commuteModeById("car").label).toBe("Private car");
+    expect(() => commuteModeById("rocket" as CommuteModeId)).toThrow("Unknown commute mode");
+  });
+
+  it("validates commute mode ids without a cast", () => {
+    expect(isCommuteModeId("metro")).toBe(true);
+    expect(isCommuteModeId("wfh")).toBe(true);
+    expect(isCommuteModeId("rocket")).toBe(false);
+    expect(isCommuteModeId("")).toBe(false);
   });
 });

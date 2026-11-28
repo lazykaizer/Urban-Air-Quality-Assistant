@@ -116,6 +116,20 @@ export const COMMUTE_MODES: readonly CommuteModeOption[] = Object.freeze([
   { id: "wfh", label: "Work / study from home", kgCo2PerKm: 0 },
 ]);
 
+/** Looks up a commute mode by id. Throws on an unknown id — ids only ever come from the fixed select list, so an unknown id is a programming error, not user input. */
+export function commuteModeById(id: CommuteModeId): CommuteModeOption {
+  const found = COMMUTE_MODES.find((entry) => entry.id === id);
+  if (found == null) {
+    throw new Error(`Unknown commute mode: ${id}`);
+  }
+  return found;
+}
+
+/** Type guard: is `value` one of the supported commute mode ids? (Lets callers validate a select value without an `as` cast.) */
+export function isCommuteModeId(value: string): value is CommuteModeId {
+  return COMMUTE_MODES.some((entry) => entry.id === value);
+}
+
 /** Three one-tap household presets in the header. */
 export const SAMPLE_PRESETS: readonly SamplePreset[] = Object.freeze([
   {
