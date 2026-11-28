@@ -1,0 +1,26 @@
+# Dependabot: weekly dependency updates for the npm/Bun manifest and
+# for the GitHub Actions used by CI, grouped so routine bumps arrive
+# as a small number of reviewable pull requests.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    groups:
+      runtime:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@tanstack/react-query"
+          - "zod"
+      tooling:
+        patterns:
+          - "typescript"
+          - "oxlint"
+          - "tailwindcss*"
+          - "@types/*"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

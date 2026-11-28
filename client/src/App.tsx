@@ -13,6 +13,13 @@ import {
   type SamplePreset,
 } from "./lib";
 
+/**
+ * How long a fetched reading counts as fresh on the client. Matches the
+ * server's 10-minute per-city cache: hourly data only changes hourly,
+ * so re-submitting the same city within this window costs no network call.
+ */
+const AIR_QUALITY_STALE_TIME_MS = 600_000;
+
 const INITIAL_HOUSEHOLD: HouseholdInput = {
   profile: "parent",
   hasKids: true,
@@ -38,7 +45,7 @@ export function App() {
     queryKey: ["air-quality", submittedCity],
     queryFn: () => fetchAirQuality({ city: submittedCity ?? "" }),
     enabled: submittedCity != null,
-    staleTime: 0,
+    staleTime: AIR_QUALITY_STALE_TIME_MS,
     retry: false,
   });
 
@@ -57,9 +64,10 @@ export function App() {
       return;
     }
     setMissingCityError(null);
-    if (submittedCity === selectedCity) {
-      void query.refetch();
-    } else {
+    // Same city as the plan already shown: the fresh reading is already
+    // on screen (staleTime covers it), so do not refetch. The explicit
+    // refresh button in PlanResults still refetches on demand.
+    if (submittedCity !== selectedCity) {
       setSubmittedCity(selectedCity);
     }
   };
@@ -77,9 +85,10 @@ export function App() {
       hasPurifier: preset.hasPurifier,
       hasPlants: preset.hasPlants,
     });
-    if (submittedCity === preset.city) {
-      void query.refetch();
-    } else {
+    // Same city as the plan already shown: keep the fresh reading on
+    // screen instead of refetching; the household change re-renders the
+    // plan from it. The explicit refresh button still refetches on demand.
+    if (submittedCity !== preset.city) {
       setSubmittedCity(preset.city);
     }
   };

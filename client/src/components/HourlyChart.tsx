@@ -41,6 +41,17 @@ export function HourlyChart({ hourly, outlook, cleanest, worst }: HourlyChartPro
           Hourly chart data is unavailable for today.
         </p>
       ) : (
+        <>
+        {/* Text alternative for the chart: screen readers get every hour's
+            value, not just the cleanest/worst summary in the svg label. */}
+        <ul className="sr-only">
+          {hourly.map((point) => (
+            <li key={point.time}>
+              {formatHourLabel(point.time)}:{" "}
+              {point.aqi != null ? `AQI ${point.aqi}` : "No data"}
+            </li>
+          ))}
+        </ul>
         <div className="mt-3 overflow-x-auto">
           <svg
             viewBox={`0 0 ${CHART_WIDTH} ${CHART_HEIGHT + 24}`}
@@ -93,6 +104,7 @@ export function HourlyChart({ hourly, outlook, cleanest, worst }: HourlyChartPro
             })}
           </svg>
         </div>
+        </>
       )}
 
       {outlook.length > 0 && (

@@ -1,7 +1,7 @@
 import { findCity } from "./cities";
 import { SERVER_CONFIG } from "./config";
 import { EmptyReadingError, UnknownCityError } from "./errors";
-import { fetchHourly } from "./openMeteo";
+import { fetchHourly, type RawHourlyBlock } from "./openMeteo";
 import {
   buildOutlook,
   extractExtrasByTime,
@@ -12,8 +12,38 @@ import {
 import type { AirQualityResponse } from "./schema";
 
 /**
+ * How long one upstream response stays fresh in the per-city cache.
+ * Open-Meteo hourly data only changes once an hour, so a 10-minute TTL
+ * is safe and means a repeat visit (or a refresh) costs no upstream call.
+ */
+export const AIR_QUALITY_CACHE_TTL_MS = SERVER_CONFIG.cacheTtlMs;
+
+interface CachedBlock {
+  readonly hourly: RawHourlyBlock;
+  /** `loadAirQuality` clock time (ms) when this block was fetched. */
+  readonly cachedAtMs: number;
+}
+
+/** Per-city cache of raw upstream blocks, keyed by city name only. Errors are never cached. */
+const blockCache = new Map<string, CachedBlock>();
+
+/** Clears the per-city cache. Used by tests; the server never needs to call it. */
+export function clearAirQualityCache(): void {
+  blockCache.clear();
+}
+
+function hasExtrasArrays(hourly: RawHourlyBlock): boolean {
+  return Array.isArray(hourly.nitrogen_dioxide) || Array.isArray(hourly.ozone);
+}
+
+/**
  * Orchestrates live air-quality loading for one supported Indian city.
- * Fires the core 1-day fetch and 3-day extras fetch in parallel; only core failure is fatal.
+ *
+ * One upstream fetch per cache miss: the 3-day extras fetch already
+ * contains every variable the old 1-day core fetch asked for
+ * (pm10, pm2_5, us_aqi), so today's core points are derived from the
+ * same response instead of a second call. A single fetch failure is
+ * fatal (fail closed) — no invented reading, no partial core.
  */
 export async function loadAirQuality(
   cityName: string,
@@ -24,39 +54,34 @@ export async function loadAirQuality(
     throw new UnknownCityError(cityName);
   }
 
-  const [coreResult, extrasResult] = await Promise.allSettled([
-    fetchHourly(
-      city.lat,
-      city.lon,
-      SERVER_CONFIG.coreForecastDays,
-      SERVER_CONFIG.coreVariables,
-    ),
-    fetchHourly(
+  const nowMs = now.getTime();
+  const cached = blockCache.get(city.name);
+  let hourlyBlock: RawHourlyBlock;
+  if (cached != null && nowMs - cached.cachedAtMs < AIR_QUALITY_CACHE_TTL_MS) {
+    hourlyBlock = cached.hourly;
+  } else {
+    const fetched = await fetchHourly(
       city.lat,
       city.lon,
       SERVER_CONFIG.extrasForecastDays,
       SERVER_CONFIG.extrasVariables,
-    ),
-  ]);
-
-  if (coreResult.status === "rejected") {
-    throw coreResult.reason;
+    );
+    hourlyBlock = fetched.hourly;
+    blockCache.set(city.name, { hourly: hourlyBlock, cachedAtMs: nowMs });
   }
 
   const { date: todayIstDate, hourPrefix: nowIstHour } = formatIstHourPrefix(now);
-  const extrasOk = extrasResult.status === "fulfilled";
-  const extrasHourly = extrasResult.status === "fulfilled" ? extrasResult.value.hourly : undefined;
+  const extrasOk = hasExtrasArrays(hourlyBlock);
 
-  let hourly = toHourlyPoints(coreResult.value.hourly, todayIstDate);
-  if (hourly.length === 0 && extrasHourly != null) {
-    hourly = toHourlyPoints(extrasHourly, todayIstDate);
-  }
+  let hourly = toHourlyPoints(hourlyBlock, todayIstDate);
   if (hourly.length === 0) {
-    hourly = toHourlyPoints(coreResult.value.hourly);
+    // Midnight IST rollover: today's slice can be empty when the feed's
+    // first day is still the previous UTC date — fall back to the whole block.
+    hourly = toHourlyPoints(hourlyBlock);
   }
 
-  const extrasByTime = extractExtrasByTime(extrasHourly);
-  const outlook = buildOutlook(extrasHourly, todayIstDate);
+  const extrasByTime = extractExtrasByTime(hourlyBlock);
+  const outlook = buildOutlook(hourlyBlock, todayIstDate);
 
   const currentIdx = findCurrentIndex(hourly, nowIstHour);
   const currentPoint = hourly[currentIdx];

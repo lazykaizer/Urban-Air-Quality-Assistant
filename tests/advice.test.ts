@@ -77,4 +77,65 @@ describe("advice wording", () => {
     expect(carCo2.weeklyKgCo2Saved).toBe(14);
     expect(sustainableAlternatives("cycle", 10).dailyKgCo2Saved).toBe(0);
   });
+
+  it("covers every day-part branch, including calm mornings and evenings", () => {
+    const plain = { profile: "professional", hasKids: false, hasSeniors: false } as const;
+    const noCleanest = { cleanest: null };
+
+    // Morning: moderate air (mask branch) and clean air, with and without a cleanest hour.
+    expect(
+      dayPartText("morning", 120, plain, { cleanest: { time: "2026-11-27T15:00", label: "3 PM", aqi: 90 } }),
+    ).toContain("Moderate-to-elevated");
+    expect(dayPartText("morning", 40, plain, noCleanest)).toContain("comfortable window");
+    // Morning inversion without kids/seniors omits the sensitive suffix.
+    expect(dayPartText("morning", 180, plain, noCleanest)).not.toContain("for kids and seniors");
+
+    // Afternoon: elevated air names the cleanest hour; calm air names ventilation.
+    expect(
+      dayPartText("afternoon", 130, plain, { cleanest: { time: "2026-11-27T15:00", label: "3 PM", aqi: 90 } }),
+    ).toContain("3 PM");
+    expect(dayPartText("afternoon", 40, plain, noCleanest)).toContain("cross-ventilate");
+
+    // Evening: high air with no play note for a household without kids;
+    // calm air with a play note for a parent household.
+    expect(dayPartText("evening", 180, plain, noCleanest)).toContain("Keep doors shut");
+    expect(dayPartText("evening", 180, plain, noCleanest)).not.toContain("child-play verdict");
+    expect(
+      dayPartText("evening", 60, { profile: "parent", hasKids: true, hasSeniors: false }, {
+        cleanest: { time: "2026-11-27T15:00", label: "3 PM", aqi: 40 },
+      }),
+    ).toContain("child-play verdict");
+  });
+
+  it("covers the remaining low-cost, child-health and CO2 branches", () => {
+    const purifierSteps = lowCostSteps(
+      { time: "2026-11-27T15:00", label: "3 PM", aqi: 140 },
+      { hasPurifier: true },
+    );
+    expect(purifierSteps[5]?.description).toContain("Keep your HEPA purifier running");
+
+    const calmTiers = lowCostPlan(50, { hasPurifier: false });
+    expect(calmTiers[0]?.actions.join(" ")).toContain("Cross-ventilate");
+    const spareFilter = lowCostPlan(170, { hasPurifier: false });
+    expect(spareFilter[2]?.actions.join(" ")).toContain("Tape a pleated HEPA");
+
+    expect(childHealthGuide(150).schoolGuidance).toContain("shorten outdoor sports");
+    expect(sustainableAlternatives("car", 0).summary).toContain("above 0 km");
+  });
+
+  it("covers every indoor-action branch, including sealed windows and plants", () => {
+    const sealed = indoorActions(250, { hasPurifier: true, hasPlants: true }, null);
+    expect(sealed[0]).toContain("sealed");
+    expect(sealed[1]).toContain("Medium–High");
+    expect(sealed[3]).toContain("Houseplants help");
+
+    const mild = indoorActions(80, { hasPurifier: true, hasPlants: false }, {
+      time: "2026-11-27T15:00",
+      label: "3 PM",
+      aqi: 60,
+    });
+    expect(mild[0]).toContain("3 PM");
+    expect(mild[1]).toContain("Auto or Low");
+    expect(mild[3]).toContain("Skip buying");
+  });
 });

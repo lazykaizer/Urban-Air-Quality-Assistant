@@ -92,6 +92,12 @@ export function CityPicker({
           borderColor: missingError != null ? "var(--band-unhealthy-text)" : "var(--border)",
           color: "var(--text)",
         }}
+        role="combobox"
+        aria-expanded={filtered.length > 0}
+        aria-controls="city-listbox"
+        aria-activedescendant={
+          filtered.length > 0 ? `city-option-${clampedFocus}` : undefined
+        }
         aria-describedby={missingError != null ? "city-missing-error" : undefined}
       />
 
@@ -113,6 +119,7 @@ export function CityPicker({
       )}
 
       <div
+        id="city-listbox"
         role="listbox"
         aria-label="Supported Indian cities"
         className="mt-3 flex max-h-44 flex-wrap gap-2 overflow-y-auto pr-1"
@@ -128,6 +135,7 @@ export function CityPicker({
             return (
               <button
                 key={city.name}
+                id={`city-option-${idx}`}
                 ref={(el) => {
                   chipRefs.current[idx] = el;
                 }}

@@ -1,0 +1,36 @@
+name: CI
+
+# The three quality gates, on every push and pull request:
+# strict typecheck, lint (0 warnings), and the full unit suite.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.10
+
+      - name: Install dependencies from the lockfile
+        run: bun install --frozen-lockfile
+
+      - name: Strict typecheck (client + server)
+        run: bun run typecheck
+
+      - name: Lint (oxlint — 0 warnings, 0 errors)
+        run: bun run lint
+
+      - name: Unit tests
+        run: bun test tests/

@@ -67,10 +67,14 @@ const server = Bun.serve({
       const city = url.searchParams.get("city") ?? "";
       const result = await getAirQuality({ city });
       const status = result.ok ? 200 : statusForErrorCode(result.code);
+      // Live readings are cacheable for the same 10 minutes the service
+      // layer caches them (hourly data only changes hourly); errors are
+      // never cached, so a failed feed is retried on the next request.
+      const cacheControl = result.ok ? "public, max-age=600" : "no-store";
       return withSecurityHeaders(
         Response.json(result, {
           status,
-          headers: { "Cache-Control": "no-store" },
+          headers: { "Cache-Control": cacheControl },
         }),
       );
     }

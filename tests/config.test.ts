@@ -27,4 +27,8 @@ describe("frozen server config", () => {
       expect(EXTRAS_VARIABLES).toContain(v);
     }
   });
+
+  it("pins the 10-minute per-city cache TTL", () => {
+    expect(SERVER_CONFIG.cacheTtlMs).toBe(600_000);
+  });
 });

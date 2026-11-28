@@ -80,4 +80,10 @@ describe("reading shaping", () => {
       { date: "2026-11-29", maxAqi: 110 },
     ]);
   });
+
+  it("returns empty extras and outlook when the feed block is missing", () => {
+    const noBlock = {} as Parameters<typeof extractExtrasByTime>[0];
+    expect(extractExtrasByTime(noBlock).size).toBe(0);
+    expect(buildOutlook(noBlock, "2026-11-27")).toEqual([]);
+  });
 });

@@ -72,4 +72,10 @@ describe("plan derivation", () => {
     expect(plan.planText).toContain("Cleanest hour: Unavailable");
     expect(plan.planText).toContain("Evening outdoor play (OK):");
   });
+
+  it("refuses to derive a plan without a live current reading", () => {
+    expect(() =>
+      derivePlan({ ...BASE_READING, current: null }, { profile: "parent", hasKids: true, hasSeniors: false, commuteMode: "car", commuteKm: 10, hasPurifier: false, hasPlants: false }),
+    ).toThrow("Cannot derive a plan without a live current reading.");
+  });
 });
